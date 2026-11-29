@@ -977,7 +977,7 @@ class TestF10PrefixCacheOptimizedPrompts(E2ETestCase):
         self.assertIn(sep, out2)
         meta1 = json.loads(out1.split(sep, 1)[1])
         meta2 = json.loads(out2.split(sep, 1)[1])
-        self.assertEqual(meta1["project"], meta2["project"])
+        self.assertEqual(meta1, meta2)
 
     def test_f10_prompt_format_adherence(self) -> None:
         repo = self.create_repo({"doc.py": "def doc(): pass\n"})

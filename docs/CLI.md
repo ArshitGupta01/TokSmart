@@ -16,9 +16,12 @@ Commands below use the installed `toksmart` launcher. For source development, us
 | `context --project PATH --task TEXT [--budget N] [--session-id ID]`      | Retrieve ranked task context with bounded payload and optional session deduplication.                                    |
 | `context ... --expand-assets`                                            | Include full memory summaries and provenance within the budget; current verified summaries already appear when they fit. |
 | `context ... --model NAME --strict-budget`                               | Require a matching configured offline tokenizer; refuse estimation fallback.                                             |
-| `checkpoint --project PATH --session-id ID`                              | Return a compact reference to the context already supplied.                                                              |
+| `checkpoint --project PATH --session-id ID [--budget N]`                 | Return a compact recovery summary that fits the budget (default 600).                                                    |
+| `checkpoint --project PATH --session-id ID --full`                       | Print every stored checkpoint field.                                                                                     |
 | `checkpoint --project PATH --session-id ID --acknowledge-source`         | Accept the current indexed source as the session baseline after syncing and reviewing changes.                           |
-| `mcp [--compact-tools]`                                                  | Run the local stdio MCP server; compact mode advertises fewer tools.                                                     |
+| `mcp`                                                                    | Run the local stdio MCP server with the compact tool catalog and compact replies. `--compact-tools` is still accepted.   |
+| `mcp --full-tools`                                                       | Advertise every tool. The larger catalog uses more of the assistant's context.                                           |
+| `mcp --full-output`                                                      | Send full JSON replies and do not assign an automatic session ID.                                                        |
 | `context --project PATH --task TEXT --prompt`                            | Output the task and useful bounded metadata as a prompt; does not run an agent.                                          |
 | `setup --project PATH [--client codex] [--client antigravity] [--apply]` | Preview or apply indexing and optional client registration.                                                              |
 | `setup --test-connection`                                                | Verify local MCP initialization and tool discovery.                                                                      |
@@ -32,6 +35,24 @@ The offline tokenizer is configured with `LAZYTOKEN_TOKENIZER_MODEL` and `LAZYTO
 Checkpoint test outcomes are caller-reported, not independently verified. `clear_session` clears fingerprints by default; pass `include_state: true` to also delete the project's stored checkpoint state. Opening an older database creates a pre-migration backup; rolling back the application does not reverse the database schema.
 
 See [client integration evidence](CLIENT_COMPATIBILITY.md) for tested client versions and the limits of the local setup check. Setup preview reports whether an existing registration exactly matches the suggested entry; it preserves existing configuration either way.
+
+## Compact MCP replies
+
+The MCP server and `context --prompt` send only what changes the assistant's next step. The Python API, the other CLI JSON output and the dashboard keep the full shapes.
+
+| Reply | Contents |
+| --- | --- |
+| Task context | One line per result (`path:line name`) or lesson, import links, and stale or unverified evidence warnings. Weak code matches are dropped; `mode` sets how many locations can be returned (8, 14 or 30). |
+| Repeated context | A count of omitted results and a hint to pass `include_seen`. Import links and framework names are also sent once per session. |
+| Impact | Caller lines grouped by file with production code first, unresolved calls, callee names and a short uncertainty note. |
+| Source range | One `line\|code` text block with the same credential redaction. |
+| Search | Up to 8 result lines by default. |
+| Checkpoint | Goal, source changes, open blockers, decisions, latest test results, notes, lessons and recent files, newest first, within `budget`. |
+| Sync | Counts and up to 10 error paths. |
+
+When a client omits `session_id`, the server assigns one for its own lifetime. After the assistant's chat is cleared or compacted, pass `include_seen: true` to receive earlier results again. Calling `checkpoint` with only the project after a restart returns the most recently saved state and its `session_id`; pass that ID to `checkpoint` to add to it. Add `"verbose": true` to any tool arguments (or a `lazytoken` payload) for one full reply. Deduplication records older than 30 days are removed when the server starts; saved goals, decisions, blockers, test results, notes and memories are kept.
+
+To save state, call the `lazytoken` tool with action `checkpoint` and any of `goal`, `decisions`, `blockers`, `test_outcomes` or `breadcrumbs` in the payload.
 
 ## Installation and storage
 

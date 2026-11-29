@@ -721,7 +721,8 @@ class TestTier3Combinations(E2ETestCase):
 
         meta_a = json.loads(out_a.split(sep, 1)[1])
         meta_b = json.loads(out_b.split(sep, 1)[1])
-        self.assertEqual(meta_a["project"], meta_b["project"])
+        self.assertEqual(set(meta_a), set(meta_b))
+        self.assertTrue(meta_a["results"] and meta_b["results"])
 
     # ------------------------------------------------------------------------
     # C15: F2 (Imports) + F9 (Unified Retrieval)

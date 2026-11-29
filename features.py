@@ -17,7 +17,7 @@ def migrate(conn):
         try:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
         except sqlite3.OperationalError:
-            if name not in {row["name"] for row in conn.execute(f"PRAGMA table_info({table}")}:
+            if name not in {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}:
                 raise
 
     conn.execute("PRAGMA busy_timeout = 5000")
@@ -1227,6 +1227,17 @@ def dependencies(kn, args, conn):
     }
 
 
+def _is_test_path(path):
+    parts = str(path or "").replace("\\", "/").casefold().split("/")
+    name = parts[-1]
+    return (
+        any(part in ("tests", "test", "e2e", "__tests__") for part in parts[:-1])
+        or name.startswith("test_")
+        or ".test." in name
+        or ".spec." in name
+    )
+
+
 def impact_analysis(kn, args, conn):
     """Analyze blast radius, call hierarchy, and dependency impact for a symbol or file (GitNexus + Ponytail style)."""
     project = project_id(kn, conn, args.get("project"))
@@ -1435,6 +1446,10 @@ def impact_analysis(kn, args, conn):
         if key not in seen:
             seen.add(key)
             unique_callers.append(c)
+
+    # Production callers matter most and must survive the listing cap below.
+    unique_callers.sort(key=lambda c: _is_test_path(c.get("caller_file")))
+    provisional_candidates.sort(key=lambda c: _is_test_path(c.get("caller_file")))
 
     call_count = len(unique_callers)
     if call_count >= 5:

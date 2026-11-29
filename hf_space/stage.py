@@ -9,6 +9,7 @@ MODULES = (
     "kn.py",
     "broker.py",
     "features.py",
+    "lean.py",
     "learning.py",
     "data_ops.py",
     "token_budget.py",

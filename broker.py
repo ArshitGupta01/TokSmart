@@ -10,6 +10,7 @@ import sqlite3
 import sys
 import time
 import features
+import lean
 import token_budget
 from collections import OrderedDict
 
@@ -392,6 +393,41 @@ def _search(kn, project, task, conn):
 
 
 MODES = {"compact": 250, "balanced": 600, "deep": 1200}
+# Most code locations a compact reply returns per mode; lessons are capped separately.
+RESULT_CAPS = {"compact": 8, "balanced": 14, "deep": 30}
+# Compact replies drop code matches scoring below this share of the best code match.
+RELEVANCE_FLOOR = 0.25
+SESSION_ITEM_DAYS = 30
+
+
+def _focused(results):
+    # The indexer records a method under its qualified and bare name; send it once.
+    qualified = {
+        (r["path"], r["line"], r["name"].rsplit(".", 1)[-1])
+        for r in results
+        if r.get("type") == "symbol" and "." in r["name"]
+    }
+    results = [
+        r
+        for r in results
+        if r.get("type") != "symbol" or (r["path"], r["line"], r["name"]) not in qualified
+    ]
+    best = max((r.get("score", 0) for r in results if r.get("type") != "asset"), default=0)
+    return [
+        r
+        for r in results
+        if r.get("type") == "asset" or r.get("score", 0) >= best * RELEVANCE_FLOOR
+    ]
+
+
+def prune_session_items(conn, days=SESSION_ITEM_DAYS):
+    """Forget old deduplication fingerprints. Saved session state and memories are kept."""
+    removed = conn.execute(
+        "DELETE FROM context_session_items WHERE updated_at<?",
+        (int(time.time()) - days * 86400,),
+    ).rowcount
+    conn.commit()
+    return removed
 
 
 def _encoded(value):
@@ -473,6 +509,14 @@ def utility_per_token(
     return round((float(relevance) * float(freshness) * float(verification)) / tokens, 6)
 
 
+def default_mode(kn, task):
+    complex_task = len(kn.split_words(task)) > 24 or any(
+        term in task.casefold()
+        for term in ("architecture", "migration", "cross-project", "across projects")
+    )
+    return "balanced" if complex_task else "compact"
+
+
 def task_context(kn, args, conn):
     project = features.project_id(kn, conn, args.get("project"))
     if not project:
@@ -480,11 +524,7 @@ def task_context(kn, args, conn):
     task = args.get("task")
     if not isinstance(task, str) or not task.strip() or len(task) > 2000:
         return {"error": "task must be non-empty text up to 2000 characters."}
-    inferred_complex = len(kn.split_words(task)) > 24 or any(
-        term in task.casefold()
-        for term in ("architecture", "migration", "cross-project", "across projects")
-    )
-    mode = args.get("mode", "balanced" if inferred_complex else "compact")
+    mode = args.get("mode", default_mode(kn, task))
     if not isinstance(mode, str) or mode not in MODES:
         return {"error": "mode must be compact, balanced, or deep."}
     skip = args.get("skip_retrieval", False)
@@ -522,8 +562,14 @@ def task_context(kn, args, conn):
     compact_mcp = args.get("compact_mcp")
     if compact_mcp is not None and not isinstance(compact_mcp, bool):
         return {"error": "compact_mcp must be boolean."}
+    compact_reply = args.get("lean", False)
+    if not isinstance(compact_reply, bool):
+        return {"error": "lean must be boolean."}
 
     def used(response):
+        if compact_reply:
+            # Budget the reply that is actually sent, so more evidence fits.
+            return count(_encoded(lean.task_context(response)))
         # Count the final compact payload, including the usage counters themselves.
         response["estimated_tokens"] = 0
         response["used_tokens"] = 0
@@ -579,10 +625,11 @@ def task_context(kn, args, conn):
                 "INSERT INTO context_session_items VALUES(?,?,?,?,?) ON CONFLICT(project_id,session_id,item_key) DO UPDATE SET fingerprint=excluded.fingerprint,updated_at=excluded.updated_at",
                 [(p, s, k, f, now) for (p, s, k, f, _) in shown],
             )
-        features.log_retrieval(kn, conn, project, task, response, commit=False)
+        reply = lean.task_context(response) if compact_reply else response
+        features.log_retrieval(kn, conn, project, task, reply, commit=False)
         conn.commit()
         _carry_internal_writes(conn, before)
-        return response
+        return reply
 
     response = {
         "project": project,
@@ -601,7 +648,7 @@ def task_context(kn, args, conn):
         response["rehydrated"] = True
     if fallback:
         response["tokenizer_fallback"] = fallback
-    if not session or args.get("include_accounting", False):
+    if not compact_reply and (not session or args.get("include_accounting", False)):
         response["budget_scope"] = (
             "compact sorted JSON payload; excludes MCP envelope and provider chat framing"
         )
@@ -653,6 +700,9 @@ def task_context(kn, args, conn):
                         if used(response) > budget:
                             return {"error": "Budget is too small for response metadata."}
         return finish(response)
+    if compact_reply:
+        results = _focused(results)
+    considered = {True: 0, False: 0}
     shown = []
     covered_paths = set()
     touched_suppressed = []
@@ -695,6 +745,10 @@ def task_context(kn, args, conn):
 
     for raw in results:
         if raw["type"] == "file" and raw.get("path") in covered_paths:
+            continue
+        is_asset = raw["type"] == "asset"
+        # Already-seen items count too: a repeated request must not dredge up weaker matches.
+        if compact_reply and considered[is_asset] >= RESULT_CAPS[mode]:
             continue
         crumb = ContextCrumb(
             {
@@ -773,6 +827,7 @@ def task_context(kn, args, conn):
             expanded_key = key + ":expanded" if raw["type"] == "asset" and not expanded else key
             seen = session_items
             if seen.get(key) == fingerprint:
+                considered[is_asset] += 1
                 response["suppressed_seen"] += 1
                 touched_suppressed.append(key)
                 suppressed_items.append(
@@ -806,6 +861,7 @@ def task_context(kn, args, conn):
                     _encoded(expanded_data).encode("utf-8")
                 ).hexdigest()
                 if seen.get(expanded_key) == expanded_fingerprint:
+                    considered[is_asset] += 1
                     response["suppressed_seen"] += 1
                     touched_suppressed.append(expanded_key)
                     suppressed_items.append(
@@ -821,10 +877,17 @@ def task_context(kn, args, conn):
             response["results"].pop()
             response["truncated"] = True
             continue
+        considered[is_asset] += 1
         shown.append((project, session, key, fingerprint, int(time.time())))
         if raw["type"] in ("symbol", "import") and raw.get("path"):
             covered_paths.add(raw["path"])
-    if not response["results"] and response["suppressed_seen"]:
+    # The truncation marker itself costs tokens; make room for it.
+    while compact_reply and response["results"] and used(response) > budget:
+        response["results"].pop()
+        shown.pop()
+        response["truncated"] = True
+    # Compact replies answer a fully repeated request with a count and a hint only.
+    if not compact_reply and not response["results"] and response["suppressed_seen"]:
         if session and touched_suppressed:
             now = int(time.time())
             max_ts_row = conn.execute(
@@ -852,7 +915,7 @@ def task_context(kn, args, conn):
         if session:
             recent_rows = conn.execute(
                 "SELECT item_key FROM context_session_items WHERE project_id=? AND session_id=? "
-                "ORDER BY updated_at DESC, item_key LIMIT 30",
+                "AND item_key NOT LIKE 'meta:%' ORDER BY updated_at DESC, item_key LIMIT 30",
                 (project, session),
             ).fetchall()
             recent_keys = [r["item_key"] for r in recent_rows]
@@ -917,20 +980,34 @@ def task_context(kn, args, conn):
                         graph_edges.append(
                             {"source": imp["source"], "target": target_file, "relation": "imports"}
                         )
+            if compact_reply and session and not repeat:
+                graph_edges = [e for e in graph_edges if _edge_key(e) not in session_items]
             if graph_edges:
                 response["graph_edges"] = graph_edges[:6]
                 if used(response) > budget:
                     del response["graph_edges"]
+                elif compact_reply and session:
+                    shown.extend(
+                        (project, session, _edge_key(e), "", int(time.time()))
+                        for e in response["graph_edges"]
+                    )
 
         framework_rows = conn.execute(
             "SELECT a.name FROM assets a JOIN asset_projects p ON p.asset_id=a.id "
             "WHERE p.project_id=? AND a.kind IN ('framework', 'library') ORDER BY a.name LIMIT 6",
             (project,),
         ).fetchall()
-        if framework_rows:
-            response["reusable_frameworks"] = [r["name"] for r in framework_rows]
+        found = [r["name"] for r in framework_rows]
+        if compact_reply and session and not repeat:
+            found = [n for n in found if "meta:framework:" + n not in session_items]
+        if found:
+            response["reusable_frameworks"] = found
             if used(response) > budget:
                 del response["reusable_frameworks"]
+            elif compact_reply and session:
+                shown.extend(
+                    (project, session, "meta:framework:" + n, "", int(time.time())) for n in found
+                )
 
     if used(response) > budget:
         response.pop("budget_scope", None)
@@ -945,6 +1022,10 @@ def task_context(kn, args, conn):
     return finish(response, shown, touched_suppressed)
 
 
+def _edge_key(edge):
+    return f"meta:edge:{edge['source']}>{edge['target']}"
+
+
 def clear_session(kn, args, conn):
     project = features.project_id(kn, conn, args.get("project"))
     session = args.get("session_id")
@@ -955,9 +1036,14 @@ def clear_session(kn, args, conn):
         return {"error": "include_state must be boolean."}
     try:
         count = conn.execute(
+            "SELECT count(*) FROM context_session_items WHERE project_id=? AND session_id=? "
+            "AND item_key NOT LIKE 'meta:%'",
+            (project, session),
+        ).fetchone()[0]
+        conn.execute(
             "DELETE FROM context_session_items WHERE project_id=? AND session_id=?",
             (project, session),
-        ).rowcount
+        )
         if include_state:
             for table in (
                 "session_decisions",
@@ -1083,12 +1169,49 @@ def build_session_graph(kn, conn, project, recent_keys):
     }
 
 
+_CHECKPOINT_STATE = ("goal", "decisions", "blockers", "test_outcomes", "breadcrumbs")
+_STATE_TABLES = (
+    "session_decisions",
+    "session_blockers",
+    "session_test_outcomes",
+    "session_breadcrumbs",
+)
+
+
+def _saved_session(conn, project, only="", exclude=""):
+    """Newest session (or the one named by `only`) that holds caller-saved state."""
+    saved = "".join(
+        f" OR EXISTS(SELECT 1 FROM {table} s WHERE s.project_id=t.project_id "
+        "AND s.session_id=t.session_id)"
+        for table in _STATE_TABLES
+    )
+    row = conn.execute(
+        "SELECT t.session_id FROM task_sessions t WHERE t.project_id=? "
+        "AND (?='' OR t.session_id=?) AND t.session_id!=? "
+        f"AND (t.goal!=''{saved}) ORDER BY t.updated_at DESC, t.rowid DESC LIMIT 1",
+        (project, only, only, exclude),
+    ).fetchone()
+    return row[0] if row else None
+
+
 def session_checkpoint(kn, args, conn):
     project = features.project_id(kn, conn, args.get("project"))
     session = args.get("session_id")
     if not project or not isinstance(session, str) or not session.strip() or len(session) > 120:
         return {"error": "An indexed project and session_id are required."}
     now = int(time.time())
+
+    # A restarted client has a new automatic session; show the last saved state instead.
+    resumed_from = None
+    writes = any(args.get(k) for k in _CHECKPOINT_STATE) or args.get("acknowledge_source")
+    if args.get("resume_latest") is True and not writes:
+        if not _saved_session(conn, project, only=session):
+            previous = _saved_session(conn, project, exclude=session)
+            if previous:
+                session = resumed_from = previous
+                dropped = (*_CHECKPOINT_STATE, "acknowledge_source")
+                args = {k: v for k, v in args.items() if k not in dropped}
+                args["read_only"] = True
 
     # Ensure task_sessions record exists
     sess_row = conn.execute(
@@ -1246,6 +1369,11 @@ def session_checkpoint(kn, args, conn):
                                 "INSERT INTO session_breadcrumbs(project_id, session_id, crumb_type, payload, recorded_at) VALUES(?, ?, ?, ?, ?)",
                                 (project, session, c_type, c_payload, now),
                             )
+            if any(args.get(k) for k in _CHECKPOINT_STATE):
+                conn.execute(
+                    "UPDATE task_sessions SET updated_at=? WHERE project_id=? AND session_id=?",
+                    (now, project, session),
+                )
         except (sqlite3.DatabaseError, ValueError, TypeError) as exc:
             conn.rollback()
             return {"error": f"Unable to persist checkpoint: {exc}"}
@@ -1307,9 +1435,10 @@ def session_checkpoint(kn, args, conn):
     # Query context session items
     rows = conn.execute(
         "SELECT total.count, recent.item_key FROM "
-        "(SELECT count(*) AS count FROM context_session_items WHERE project_id=? AND session_id=?) AS total "
+        "(SELECT count(*) AS count FROM context_session_items WHERE project_id=? AND session_id=? "
+        "AND item_key NOT LIKE 'meta:%') AS total "
         "LEFT JOIN (SELECT item_key,updated_at FROM context_session_items WHERE project_id=? AND session_id=? "
-        "ORDER BY updated_at DESC, item_key LIMIT 30) AS recent ON 1=1 "
+        "AND item_key NOT LIKE 'meta:%' ORDER BY updated_at DESC, item_key LIMIT 30) AS recent ON 1=1 "
         "ORDER BY recent.updated_at DESC, recent.item_key",
         (project, session, project, session),
     ).fetchall()
@@ -1318,13 +1447,8 @@ def session_checkpoint(kn, args, conn):
     graph_info = build_session_graph(kn, conn, project, recent_keys)
 
     # Observed state
-    observed_files = list(
-        {k.split(":")[1] for k in recent_keys if ":" in k}
-        | {
-            f if isinstance(f, str) else str(f.get("path", f))
-            for f in graph_info["active_graph"].get("files", [])
-        }
-    )
+    # Graph files come from file, symbol and import keys; asset keys are not paths.
+    observed_files = list(graph_info["active_graph"]["files"])
     observed_symbols = [
         s.get("name", str(s)) if isinstance(s, dict) else str(s)
         for s in graph_info["active_graph"].get("symbols", [])
@@ -1397,6 +1521,7 @@ def session_checkpoint(kn, args, conn):
     return {
         "project": project,
         "session_id": session,
+        **({"resumed_from": resumed_from} if resumed_from else {}),
         "goal": goal,
         "supplied_items": count,
         "recent_keys": recent_keys,

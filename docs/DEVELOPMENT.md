@@ -10,6 +10,7 @@ The optional Windows executable bundles Python and needs no separately installed
 | `mcp_schema.py` | Full and compact MCP tool catalogs; no storage access |
 | `source_index.py`, `frameworks.py` | Import extraction and derived project/framework relationships |
 | `broker.py`, `token_budget.py` | Bounded context, session deduplication and optional offline tokenizer |
+| `lean.py` | Compact model-facing replies; full shapes stay in the Python API and dashboard |
 | `features.py`, `learning.py` | Search, proposed memories, explicit review, freshness and measurement records |
 | `watcher.py` | One background synchronization worker per selected store |
 | `dashboard.py` | Loopback-only HTTP server and guarded review endpoint |

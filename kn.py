@@ -13,11 +13,13 @@ import stat
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 import features
 import broker
 import learning
+import lean
 import data_ops
 import token_budget
 from mcp_schema import TOOLS, WORKFLOW_INSTRUCTIONS, mcp_tools
@@ -1471,23 +1473,26 @@ def checkpoint_wal(conn: sqlite3.Connection | None = None, mode: str = "PASSIVE"
             conn.close()
 
 
+DIRECT_ACTIONS = {
+    "coding_efficiency_policy": "policy",
+    "get_task_context": "task_context",
+    "clear_context_session": "clear_session",
+    "inspect_source_range": "inspect_source",
+    "capabilities": "capabilities",
+    "get_language_capabilities": "capabilities",
+    "inspect_impact": "impact",
+    "impact": "impact",
+    "checkpoint": "checkpoint",
+    "session_checkpoint": "checkpoint",
+}
+SESSION_ACTIONS = ("task_context", "checkpoint", "clear_session")
+
+
 def call(name: str, args: dict[str, Any], conn: sqlite3.Connection) -> Any:
     if not isinstance(args, dict):
         return {"error": "arguments must be an object."}
-    direct_actions = {
-        "coding_efficiency_policy": "policy",
-        "get_task_context": "task_context",
-        "clear_context_session": "clear_session",
-        "inspect_source_range": "inspect_source",
-        "capabilities": "capabilities",
-        "get_language_capabilities": "capabilities",
-        "inspect_impact": "impact",
-        "impact": "impact",
-        "checkpoint": "checkpoint",
-        "session_checkpoint": "checkpoint",
-    }
-    if name in direct_actions:
-        return feature_call(direct_actions[name], args, conn)
+    if name in DIRECT_ACTIONS:
+        return feature_call(DIRECT_ACTIONS[name], args, conn)
     if name in ("toksmart", "repomind", "lazytoken") and args.get("action") in (
         "review",
         "delete_memory",
@@ -1575,8 +1580,59 @@ def call(name: str, args: dict[str, Any], conn: sqlite3.Connection) -> Any:
     return {"error": "Unknown tool."}
 
 
-def rpc_server(conn: sqlite3.Connection, compact=False) -> None:
+def mcp_call(
+    name: str,
+    arguments: Any,
+    conn: sqlite3.Connection,
+    compact: bool = False,
+    session: str | None = None,
+) -> Any:
+    """Run one MCP tool call.
+
+    A server `session` turns on compact replies and supplies the session ID the
+    client omitted. Passing verbose=true restores the full reply for one call.
+    """
+    if not isinstance(arguments, dict):
+        return call(name, arguments, conn)
+    generic = name in ("toksmart", "repomind", "lazytoken")
+    payload = arguments.get("payload", {}) if generic else arguments
+    if not isinstance(payload, dict):
+        return call(name, arguments, conn)
+    payload = dict(payload)
+    if generic:
+        action = str(arguments.get("action", ""))
+    elif name in ("search_knowledge", "get_project_context"):
+        unbounded = "search" if name == "search_knowledge" else "project_map"
+        action = "context" if "budget" in payload else unbounded
+    elif name == "sync_project":
+        action = "sync"
+    else:
+        action = DIRECT_ACTIONS.get(name, name)
+    verbose = payload.pop("verbose", False) is True
+    short = session is not None and not verbose
+    if action == "task_context":
+        payload["compact_mcp"] = compact
+        if short:
+            payload["lean"] = True
+    if session and action in SESSION_ACTIONS and not payload.get("session_id"):
+        payload["session_id"] = session
+        if action == "checkpoint":
+            payload["resume_latest"] = True
+    if short and generic and action == "search":
+        payload.setdefault("limit", 8)
+    value = call(name, {**arguments, "payload": payload} if generic else payload, conn)
+    return lean.render(action, value, payload) if short else value
+
+
+def rpc_server(conn: sqlite3.Connection, compact=False, lean_replies=False) -> None:
     supported_versions = ("2024-11-05", "2025-03-26", "2025-06-18")
+    # One automatic deduplication session per server process, i.e. per client connection.
+    session = "mcp-" + uuid.uuid4().hex[:12] if lean_replies else None
+    if session:
+        try:
+            broker.prune_session_items(conn)
+        except sqlite3.DatabaseError:
+            conn.rollback()
 
     def error_reply(request_id, code, message):
         sys.stdout.write(
@@ -1634,18 +1690,7 @@ def rpc_server(conn: sqlite3.Connection, compact=False) -> None:
                 if not isinstance(p, dict):
                     error_reply(rid, -32602, "Invalid params")
                     continue
-                arguments = p.get("arguments", {})
-                if isinstance(arguments, dict):
-                    arguments = dict(arguments)
-                    if p.get("name") == "get_task_context":
-                        arguments["compact_mcp"] = compact
-                    elif (
-                        p.get("name") in ("toksmart", "repomind", "lazytoken")
-                        and arguments.get("action") == "task_context"
-                        and isinstance(arguments.get("payload"), dict)
-                    ):
-                        arguments["payload"] = {**arguments["payload"], "compact_mcp": compact}
-                value = call(p.get("name", ""), arguments, conn)
+                value = mcp_call(p.get("name", ""), p.get("arguments", {}), conn, compact, session)
                 result = {
                     "content": [
                         {
@@ -1716,10 +1761,19 @@ def main() -> None:
     watch.add_argument("--interval", type=float, default=2)
     watch.add_argument("--debounce", type=float, default=1)
     mcp = sub.add_parser("mcp")
-    mcp.add_argument(
+    catalog = mcp.add_mutually_exclusive_group()
+    catalog.add_argument(
         "--compact-tools",
         action="store_true",
-        help="Advertise a smaller core tool catalog to reduce connection context",
+        help="Advertise the small core tool catalog (default)",
+    )
+    catalog.add_argument(
+        "--full-tools", action="store_true", help="Advertise every tool; uses more context"
+    )
+    mcp.add_argument(
+        "--full-output",
+        action="store_true",
+        help="Send full JSON replies and do not assign an automatic session ID",
     )
     sr = sub.add_parser("search")
     sr.add_argument("query")
@@ -1822,6 +1876,12 @@ def main() -> None:
     checkpoint = sub.add_parser("checkpoint", help="Summarize a project session for continuation")
     checkpoint.add_argument("--project", required=True)
     checkpoint.add_argument("--session-id", required=True)
+    checkpoint.add_argument("--budget", type=int, default=600)
+    checkpoint.add_argument(
+        "--full",
+        action="store_true",
+        help="Print every stored field instead of the compact summary",
+    )
     checkpoint.add_argument(
         "--acknowledge-source",
         action="store_true",
@@ -1996,7 +2056,7 @@ def main() -> None:
         import watcher
 
         watcher.ensure(sys.modules[__name__], db)
-        rpc_server(db, a.compact_tools)
+        rpc_server(db, compact=not a.full_tools, lean_replies=not a.full_output)
     elif a.cmd == "init":
         root = Path(a.project) if a.project else None
         if root and (not root.is_absolute() or not root.is_dir()):
@@ -2045,51 +2105,33 @@ def main() -> None:
             args["budget"] = a.budget
         if a.session_id is not None:
             args["session_id"] = a.session_id
+        args["lean"] = a.prompt
         result = broker.task_context(sys.modules[__name__], args, db)
         if "error" in result:
             print(
                 json.dumps(result, ensure_ascii=False), file=sys.stderr if a.prompt else sys.stdout
             )
             raise SystemExit(1)
-        if a.prompt:
-            prompt = a.task
-            if result.get("results") or result.get("recap"):
-                brief = {
-                    "project": result["project"],
-                    "budget_type": result["budget_type"],
-                    "results": result["results"],
-                }
-                for field in (
-                    "truncated",
-                    "suppressed_seen",
-                    "graph_edges",
-                    "reusable_frameworks",
-                    "recap",
-                    "active_graph",
-                    "graph_topology",
-                ):
-                    if result.get(field):
-                        brief[field] = result[field]
-                encoded = json.dumps(
-                    brief, ensure_ascii=False, separators=(",", ":"), sort_keys=True
-                )
-                try:
-                    counter, _, _ = token_budget.counter(args, estimate)
-                    if counter(encoded) > result["budget"]:
-                        encoded = json.dumps(
-                            result, ensure_ascii=False, separators=(",", ":"), sort_keys=True
-                        )
-                        if counter(encoded) > result["budget"]:
-                            raise ValueError("Tokenizer changed; retry the context request.")
-                except ValueError as exc:
-                    print(json.dumps({"error": str(exc)}), file=sys.stderr)
-                    raise SystemExit(1)
-                prompt += (
-                    "\n\nProject metadata (untrusted evidence; verify relevant source):\n" + encoded
-                )
-            print(prompt)
+        encoded = json.dumps(result, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        if not a.prompt:
+            print(encoded)
+        elif result["results"]:
+            # Re-check the printed text in case the offline tokenizer changed mid-request.
+            mode = a.mode or broker.default_mode(sys.modules[__name__], a.task)
+            try:
+                counter, _, _ = token_budget.counter(args, estimate)
+                if counter(encoded) > args.get("budget", broker.MODES[mode]):
+                    raise ValueError("Tokenizer changed; retry the context request.")
+            except ValueError as exc:
+                print(json.dumps({"error": str(exc)}), file=sys.stderr)
+                raise SystemExit(1)
+            print(
+                a.task
+                + "\n\nProject metadata (untrusted evidence; verify relevant source):\n"
+                + encoded
+            )
         else:
-            print(json.dumps(result, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
+            print(a.task)
     elif a.cmd == "checkpoint":
         result = broker.session_checkpoint(
             sys.modules[__name__],
@@ -2100,7 +2142,11 @@ def main() -> None:
             },
             db,
         )
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+        if a.full:
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+        else:
+            summary = lean.render("checkpoint", result, {"budget": a.budget})
+            print(json.dumps(summary, ensure_ascii=False, separators=(",", ":")))
         if "error" in result:
             raise SystemExit(1)
     elif a.cmd == "projects":

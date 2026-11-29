@@ -64,7 +64,7 @@ toksmart context --project "/absolute/path/to/myapp" --task "Find how SessionSto
 
 On the [session fixture](benchmark/fixture_sessions), this example finds `SessionStore` in `store.py`, identifies a caller in `test_sessions.py`, and includes the import relationship in the task brief.
 
-Reuse a session ID within a task to suppress unchanged results. Use `checkpoint --project PATH --session-id ID` to recover a compact summary after a long session. Context supports `compact`, `balanced`, and `deep` modes and budgets from 100 to 16,000 tokens. By default, counts are estimates for the JSON payload. Strict mode requires a configured offline tokenizer that matches the requested model. See the [CLI reference](docs/CLI.md).
+Reuse a session ID within a task to suppress unchanged results. The MCP server assigns one automatically when the client does not. Use `checkpoint --project PATH --session-id ID` to recover a compact summary after a long session. Context supports `compact`, `balanced`, and `deep` modes and budgets from 100 to 16,000 tokens. By default, counts are estimates for the JSON payload. MCP and `--prompt` replies are [compact](docs/CLI.md#compact-mcp-replies). Strict mode requires a configured offline tokenizer that matches the requested model. See the [CLI reference](docs/CLI.md).
 
 ## Connect an AI assistant
 
@@ -76,7 +76,7 @@ toksmart setup --project "/absolute/path/to/myapp" --client codex --apply
 toksmart setup --test-connection
 ```
 
-Restart your client, check its tool list, and try `get_task_context` for your repository. Use `--client antigravity` to generate an Antigravity configuration. Other stdio MCP clients can launch `toksmart mcp --compact-tools`. The connection check verifies the local server handshake and tool discovery. See [tested client versions and integration evidence](docs/CLIENT_COMPATIBILITY.md) and the [full MCP tool definitions](mcp_schema.py).
+Restart your client, check its tool list, and try `get_task_context` for your repository. Use `--client antigravity` to generate an Antigravity configuration. Other stdio MCP clients can launch `toksmart mcp`, which uses the compact tool catalog and [compact replies](docs/CLI.md#compact-mcp-replies) by default. The connection check verifies the local server handshake and tool discovery. See [tested client versions and integration evidence](docs/CLIENT_COMPATIBILITY.md) and the [full MCP tool definitions](mcp_schema.py).
 
 | Tool in compact mode | Use it to |
 | --- | --- |
@@ -84,7 +84,7 @@ Restart your client, check its tool list, and try `get_task_context` for your re
 | `inspect_source_range` | Read up to 80 lines of an eligible indexed file. TokSmart redacts recognizable credential patterns. |
 | `inspect_impact` | Trace statically detected callers and dependencies for a file or symbol. |
 | `clear_context_session` | Reset the session's deduplication state. |
-| `lazytoken` | Search, retrieve a checkpoint, or submit a completed task with evidence for review. The tool keeps its legacy name for compatibility. |
+| `lazytoken` | Search, save or recover a checkpoint, or submit a completed task with evidence for review. The tool keeps its legacy name for compatibility. |
 
 ## How TokSmart works
 

@@ -22,7 +22,7 @@ class McpClient:
         self.env = env
         self.cwd = cwd
         self.proc = subprocess.Popen(
-            [sys.executable, str(ROOT_DIR / "kn.py"), "mcp"],
+            [sys.executable, str(ROOT_DIR / "kn.py"), "mcp", "--full-tools", "--full-output"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

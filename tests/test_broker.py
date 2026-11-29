@@ -108,7 +108,7 @@ class ContextBrokerTests(unittest.TestCase):
         self.assertNotIn("class AuthService:", found.stdout)
         metadata = found.stdout.split("verify relevant source):\n", 1)[1]
         brief = json.loads(metadata)
-        self.assertEqual(brief["project"], self.project)
+        self.assertEqual(list(brief), ["results"])
         self.assertNotIn("budget_scope", brief)
         full = subprocess.run(
             base[:-1] + ["--task", "Find AuthService"], capture_output=True, text=True, env=env
@@ -120,8 +120,8 @@ class ContextBrokerTests(unittest.TestCase):
         self.assertEqual(session_first.returncode, 0)
         session_repeat = run("Find AuthService", "--session-id", "prompt-session")
         self.assertEqual(session_repeat.returncode, 0)
-        self.assertIn('"recap":', session_repeat.stdout)
-        self.assertIn("AuthService.py", session_repeat.stdout)
+        # Already-pasted context is not sent again.
+        self.assertEqual(session_repeat.stdout.strip(), "Find AuthService")
         missing = run("zebra quantum nonexistent")
         self.assertEqual(missing.returncode, 0)
         self.assertEqual(missing.stdout.strip(), "zebra quantum nonexistent")
@@ -130,9 +130,9 @@ class ContextBrokerTests(unittest.TestCase):
         self.assertEqual(invalid.stdout, "")
         self.assertIn("error", invalid.stderr)
 
-    def test_prompt_falls_back_when_compact_json_has_more_tokenizer_tokens(self):
+    def test_prompt_metadata_stays_within_the_tokenizer_budget(self):
         def counter(text):
-            return 1 if '"budget":' in text else 1000
+            return len(text)
 
         output = io.StringIO()
         arguments = [
@@ -154,8 +154,8 @@ class ContextBrokerTests(unittest.TestCase):
         ):
             kn.main()
         metadata = output.getvalue().split("verify relevant source):\n", 1)[1]
-        self.assertEqual(json.loads(metadata)["budget"], 300)
-        self.assertLessEqual(counter(metadata), 300)
+        self.assertTrue(json.loads(metadata)["results"])
+        self.assertLessEqual(counter(metadata.strip()), 300)
 
     def test_prompt_refuses_to_print_if_tokenizer_changes_between_counts(self):
         output, errors = io.StringIO(), io.StringIO()

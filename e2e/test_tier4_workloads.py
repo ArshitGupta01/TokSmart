@@ -780,7 +780,7 @@ class TestTier4Workloads(E2ETestCase):
 
         # Step 3: Checkpoint restoration via CLI `checkpoint` subcommand
         cp_cli = self.run_cli_json(
-            ["checkpoint", "--project", str(repo), "--session-id", session_id]
+            ["checkpoint", "--project", str(repo), "--session-id", session_id, "--full"]
         )
         self.assertNotIn("error", cp_cli)
         self.assertEqual(cp_cli.get("session_id"), session_id)

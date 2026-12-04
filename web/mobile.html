@@ -1,285 +1,220 @@
 <!doctype html>
-<html lang="en" data-default-theme="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#081321" />
+    <meta name="theme-color" content="#f5f6f8" />
     <meta
       name="description"
-      content="Copy TokSmart Lite, Pro or Coding prompts into your favorite AI assistant. No installation or API key needed."
+      content="Copy a TokSmart Lite, Pro or Coding prompt into your AI app. No install, account or API key."
     />
     <title>TokSmart · Phone prompts</title>
     <link rel="icon" type="image/svg+xml" href="logo.svg" />
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="mobile.css" />
     <script src="prompt-metrics.js" defer></script>
     <script src="mobile.js" defer></script>
   </head>
-  <body class="mobile-page">
-    <div class="pocket-shell">
-      <header class="pocket-header">
-        <a class="brand-badge" href="/" aria-label="TokSmart home">
-          <img class="toksmart-logo" src="logo.svg" alt="" />
-          TokSmart
-        </a>
-        <div class="site-header-actions">
-          <a href="/setup" class="desktop-link">PC setup</a>
-          <label class="theme-control">
-            <span>Theme</span>
-            <select data-theme-control aria-label="Theme">
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-          </label>
-        </div>
-      </header>
+  <body>
+    <header class="app-bar">
+      <a class="brand" href="/mobile" aria-label="TokSmart phone prompts">
+        <img class="toksmart-logo" src="logo.svg" alt="" />TokSmart
+      </a>
+      <label>
+        <span class="visually-hidden">Theme</span>
+        <select data-theme-control aria-label="Theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </header>
 
-      <nav class="pocket-nav" aria-label="Mobile sections">
-        <button
-          type="button"
-          data-panel="prompts"
-          aria-controls="prompts-panel"
-          aria-pressed="true"
-        >
-          Prompts
-        </button>
-        <button
-          type="button"
-          data-panel="benchmarks"
-          aria-controls="benchmarks-panel"
-          aria-pressed="false"
-        >
-          Benchmarks
-        </button>
-        <button type="button" data-panel="help" aria-controls="help-panel" aria-pressed="false">
-          How to use
-        </button>
-      </nav>
+    <main>
+      <section id="prompts-panel" aria-labelledby="pocket-title">
+        <h1 id="pocket-title" tabindex="-1">Copy a prompt into your AI app</h1>
+        <p class="lead">Pick the smallest one that fits, paste it, then send your task.</p>
 
-      <main>
-        <section id="prompts-panel" aria-labelledby="pocket-title">
-          <div class="pocket-hero">
-            <p class="pocket-kicker">TOKSMART / IN YOUR POCKET</p>
-            <h1 id="pocket-title" tabindex="-1">A sharper start<br /><em>for every task.</em></h1>
-            <p>
-              Choose a mode, copy its instructions, and get to the actual work. No account or
-              desktop server needed.
-            </p>
-            <div class="pocket-hero-links">
-              <a href="#task-studio">Write a task →</a><span>3 modes · One tap to copy</span>
-            </div>
-          </div>
-          <div class="mode-heading">
-            <span>01 / PICK YOUR MODE</span>
-            <p>Use the smallest mode that fits your task.</p>
-          </div>
-          <div id="prompt-cards" class="prompt-cards" aria-busy="true"></div>
-          <p id="copy-status" class="copy-status" role="status" aria-live="polite">
-            Loading your prompts…
-          </p>
-          <button id="retry-prompts" class="launch-btn" type="button" hidden>
-            Retry loading prompts
-          </button>
-          <section id="task-studio" class="task-studio" aria-labelledby="task-studio-title">
-            <div class="task-studio-heading">
-              <span>02 / MAKE IT YOURS</span>
-              <h2 id="task-studio-title">Add your actual task.</h2>
-              <p>
-                We’ll put your task after the mode instructions. Your draft stays in this browser.
-              </p>
-            </div>
-            <label for="task-mode">Mode</label>
-            <select id="task-mode">
-              <option value="lite">Lite · everyday</option>
-              <option value="pro">Pro · complex</option>
-              <option value="coding">Coding · build and fix</option>
-            </select>
-            <label for="task-text">What do you want the assistant to do?</label>
-            <textarea
-              id="task-text"
-              rows="5"
-              maxlength="4000"
-              placeholder="Example: Explain this error and suggest the smallest fix…"
-            ></textarea>
-            <div class="task-meta">
-              <span id="task-count">0 / 4000</span
-              ><button type="button" id="clear-task">Clear draft</button>
-            </div>
-            <button type="button" id="copy-task" class="task-copy" disabled>
-              Copy mode + task <span aria-hidden="true">→</span>
-            </button>
-            <p id="task-status" role="status" aria-live="polite"></p>
-          </section>
-          <section id="example-ideas" class="phone-ideas" aria-labelledby="ideas-title">
-            <span>03 / WHEN TO USE IT</span>
-            <h2 id="ideas-title">Good prompts begin with a clear job.</h2>
-            <div class="idea-grid">
-              <article>
-                <b>01</b><strong>Understand</strong>
-                <p>Ask Lite to explain a concept or compare two options clearly.</p>
-                <button
-                  type="button"
-                  data-example="Explain recursion with one small Python example."
-                  data-mode="lite"
-                >
-                  Use example →
-                </button>
-              </article>
-              <article>
-                <b>02</b><strong>Plan</strong>
-                <p>Use Pro when sources, tradeoffs or several steps matter.</p>
-                <button
-                  type="button"
-                  data-example="Plan a two-week study schedule for my exam topics."
-                  data-mode="pro"
-                >
-                  Use example →
-                </button>
-              </article>
-              <article>
-                <b>03</b><strong>Build</strong>
-                <p>Give Coding Mode your stack, relevant files and constraints.</p>
-                <button
-                  type="button"
-                  data-example="Fix this React form validation using the components already in my project."
-                  data-mode="coding"
-                >
-                  Use example →
-                </button>
-              </article>
-            </div>
-          </section>
-          <noscript
-            ><p class="mobile-note">
-              Enable JavaScript for the copy buttons. You can also open
-              <a href="prompts.json">the prompt text</a> directly.
-            </p></noscript
-          >
-        </section>
+        <div id="prompt-cards" class="prompt-cards" aria-busy="true"></div>
+        <p id="copy-status" class="copy-status" role="status" aria-live="polite">
+          Loading your prompts…
+        </p>
+        <button id="retry-prompts" class="launch-btn" type="button" hidden>
+          Retry loading prompts
+        </button>
 
-        <section id="benchmarks-panel" aria-labelledby="benchmarks-title" hidden>
-          <div class="pocket-hero">
-            <h1 id="benchmarks-title" tabindex="-1">Benchmarks</h1>
-            <p>Compare Normal, Lite, and Pro on matched tasks, including prompt overhead.</p>
-          </div>
-          <div class="benchmark-import">
-            <h2>Your benchmark history</h2>
-            <p>
-              Run the benchmark on your computer, export its JSON report, then open it here. Reports
-              stay in this browser. No API keys go into this page.
-            </p>
-            <label class="launch-btn"
-              >Import benchmark JSON
-              <input id="benchmark-file" type="file" accept="application/json,.json" />
-            </label>
-            <p id="benchmark-status" class="copy-status" role="status" aria-live="polite">
-              No reports imported yet.
-            </p>
-          </div>
-          <label for="benchmark-category" class="benchmark-filter-label"
-            >Filter results by category</label
-          >
-          <select id="benchmark-category">
-            <option value="">All categories</option>
+        <section id="task-studio" aria-labelledby="task-studio-title">
+          <h2 id="task-studio-title">Or copy it together with your task</h2>
+          <label for="task-mode">Prompt</label>
+          <select id="task-mode">
+            <option value="lite">Lite, for everyday questions</option>
+            <option value="pro">Pro, for complex work</option>
+            <option value="coding">Coding, to build and fix</option>
           </select>
-          <div id="benchmark-results"></div>
-          <div class="benchmark-actions">
-            <button id="export-json" class="launch-btn" type="button" disabled>Export JSON</button>
-            <button id="export-csv" class="launch-btn" type="button" disabled>Export CSV</button>
-            <button id="reset-history" class="text-button" type="button" disabled>
-              Clear browser history
-            </button>
+          <label for="task-text">Your task</label>
+          <textarea
+            id="task-text"
+            rows="5"
+            maxlength="4000"
+            placeholder="Explain this error and suggest the smallest fix…"
+          ></textarea>
+          <div class="task-meta">
+            <span id="task-count">0 / 4000</span>
+            <button type="button" id="clear-task" class="text-button">Clear draft</button>
           </div>
-          <details class="mobile-guide">
-            <summary>How to run a fair benchmark</summary>
-            <p>
-              On your computer, use the runner in this repository:
-              <code>python -m benchmark.prompt_modes plan</code> previews the experiment. Configure
-              your provider key in your computer’s environment, then run
-              <code
-                >python -m benchmark.prompt_modes run --model YOUR_MODEL --confirm-calls
-                COUNT_FROM_PLAN</code
-              >. Export with the runner’s export command.
-            </p>
-            <p>
-              The suite has 36 cases across 12 categories and defaults to three trials. It uses the
-              exact prompts in the library. Live calls may incur provider charges. News tests check
-              whether the model admits it has no browsing; this runner supplies no tools. Image
-              cases evaluate text and consent behavior, not generated image quality.
-            </p>
-          </details>
+          <button type="button" id="copy-task" class="launch-btn wide" disabled>
+            Copy prompt and task
+          </button>
+          <p id="task-status" class="copy-status" role="status" aria-live="polite"></p>
         </section>
 
-        <section id="help-panel" aria-labelledby="help-title" hidden>
-          <div class="pocket-hero">
-            <h1 id="help-title" tabindex="-1">How to use prompts</h1>
+        <section id="example-ideas" aria-labelledby="ideas-title">
+          <h2 id="ideas-title">Start from an example</h2>
+          <div class="ideas">
+            <button
+              type="button"
+              data-example="Explain recursion with one small Python example."
+              data-mode="lite"
+            >
+              <strong>Explain something</strong><span>Uses Lite</span>
+            </button>
+            <button
+              type="button"
+              data-example="Plan a two-week study schedule for my exam topics."
+              data-mode="pro"
+            >
+              <strong>Plan something with several steps</strong><span>Uses Pro</span>
+            </button>
+            <button
+              type="button"
+              data-example="Fix this React form validation using the components already in my project."
+              data-mode="coding"
+            >
+              <strong>Fix code I will attach</strong><span>Uses Coding</span>
+            </button>
           </div>
-          <ol class="help-steps">
-            <li class="help-step">
-              <h2>Choose and copy</h2>
-              <p>
-                Lite for everyday questions. Pro for complex work. Coding for reusing existing code
-                and open-source components. Tap that mode’s Copy prompt button.
-              </p>
-            </li>
-            <li class="help-step">
-              <h2>Paste into your AI</h2>
-              <p>
-                Open ChatGPT, Claude, Gemini or another assistant. Start a chat and paste the
-                prompt. It works as an instruction in whichever model or mode you choose, subject to
-                that assistant’s capabilities.
-              </p>
-            </li>
-            <li class="help-step">
-              <h2>Send your actual task</h2>
-              <p>
-                Describe what you need. For coding, include your stack, constraints and relevant
-                project files. Apply changes in your editor or a connected coding agent, then run
-                the tests.
-              </p>
-            </li>
-          </ol>
-          <details class="mobile-guide" open>
-            <summary>What happens to my data?</summary>
-            <p>
-              Copying sends nothing to an AI provider. Your chosen assistant receives the prompt and
-              any files you paste or attach there. Benchmark reports can contain task and response
-              text; import only reports you want stored in this browser.
-            </p>
-          </details>
-          <details class="mobile-guide">
-            <summary>Where is the graph?</summary>
-            <p>
-              The graph and repository index belong to the PC version. This mobile page is a prompt
-              hub. It needs no local engine, account or API key. Your phone cannot reach your
-              computer through 127.0.0.1: that address refers to the device you are using.
-            </p>
-          </details>
-          <details class="mobile-guide">
-            <summary>Copy didn’t work?</summary>
-            <p>
-              If your browser blocks the clipboard, the prompt opens with its text selected. Use
-              your device’s Copy action, then paste it into your AI assistant.
-            </p>
-          </details>
         </section>
-      </main>
-    </div>
+        <noscript
+          ><p class="note">
+            Turn on JavaScript for the copy buttons, or open
+            <a href="prompts.json">the prompt text</a>.
+          </p></noscript
+        >
+      </section>
+
+      <section id="benchmarks-panel" aria-labelledby="benchmarks-title" hidden>
+        <h1 id="benchmarks-title" tabindex="-1">Benchmark reports</h1>
+        <p class="lead">
+          Open a report you exported on your computer to compare Normal, Lite and Pro on the same
+          tasks. It stays in this browser.
+        </p>
+        <label class="launch-btn wide file-button"
+          >Import benchmark JSON
+          <input id="benchmark-file" type="file" accept="application/json,.json" />
+        </label>
+        <p id="benchmark-status" class="copy-status" role="status" aria-live="polite">
+          No reports imported yet.
+        </p>
+        <label for="benchmark-category">Category</label>
+        <select id="benchmark-category">
+          <option value="">All categories</option>
+        </select>
+        <div id="benchmark-results"></div>
+        <div class="actions">
+          <button id="export-json" class="outline" type="button" disabled>Export JSON</button>
+          <button id="export-csv" class="outline" type="button" disabled>Export CSV</button>
+          <button id="reset-history" class="text-button" type="button" disabled>
+            Clear browser history
+          </button>
+        </div>
+        <details>
+          <summary>How to run a fair benchmark</summary>
+          <p>
+            On your computer, <code>python -m benchmark.prompt_modes plan</code> previews the
+            experiment. Set your provider key in that computer's environment, then run
+            <code
+              >python -m benchmark.prompt_modes run --model YOUR_MODEL --confirm-calls
+              COUNT_FROM_PLAN</code
+            >
+            and export the result.
+          </p>
+          <p>
+            The suite has 36 cases in 12 categories and defaults to three trials. Live calls may
+            cost money. The runner supplies no tools.
+          </p>
+        </details>
+      </section>
+
+      <section id="help-panel" aria-labelledby="help-title" hidden>
+        <h1 id="help-title" tabindex="-1">How to use the prompts</h1>
+        <ol class="steps">
+          <li>
+            <h2>Copy one</h2>
+            <p>
+              Lite for everyday questions. Pro for complex work. Coding for reusing existing code
+              and libraries.
+            </p>
+          </li>
+          <li>
+            <h2>Paste it into your AI app</h2>
+            <p>Start a new chat in the assistant you already use and paste.</p>
+          </li>
+          <li>
+            <h2>Send your task</h2>
+            <p>For code, include your stack, limits and the relevant files.</p>
+          </li>
+        </ol>
+        <details open>
+          <summary>What happens to my data?</summary>
+          <p>
+            Copying sends nothing anywhere. Your assistant receives what you paste into it. Imported
+            reports can contain task and response text and stay in this browser.
+          </p>
+        </details>
+        <details>
+          <summary>Copying did not work</summary>
+          <p>
+            If your browser blocks the clipboard, the prompt opens with its text selected. Use your
+            phone's Copy action.
+          </p>
+        </details>
+        <details>
+          <summary>Where is the code graph?</summary>
+          <p>
+            It runs on a computer, next to your repository. A phone cannot reach it.
+            <a href="/setup?desktop=1">Open the desktop setup page</a>.
+          </p>
+        </details>
+      </section>
+    </main>
+
+    <nav class="tab-bar" aria-label="Phone sections">
+      <button type="button" data-panel="prompts" aria-controls="prompts-panel" aria-pressed="true">
+        Prompts
+      </button>
+      <button
+        type="button"
+        data-panel="benchmarks"
+        aria-controls="benchmarks-panel"
+        aria-pressed="false"
+      >
+        Reports
+      </button>
+      <button type="button" data-panel="help" aria-controls="help-panel" aria-pressed="false">
+        Help
+      </button>
+    </nav>
 
     <dialog id="copy-fallback" aria-labelledby="fallback-title">
       <h2 id="fallback-title">Copy your prompt</h2>
-      <p>
-        Clipboard access is unavailable. Select and copy this text with your device’s Copy action.
-      </p>
+      <p>Your browser blocked the clipboard. Copy the selected text with your phone.</p>
       <textarea
         id="fallback-text"
         readonly
         rows="12"
         aria-label="Prompt to copy manually"
       ></textarea>
-      <button id="close-fallback" class="launch-btn" type="button">Done</button>
+      <button id="close-fallback" class="launch-btn wide" type="button">Done</button>
     </dialog>
   </body>
 </html>

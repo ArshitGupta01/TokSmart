@@ -105,7 +105,7 @@
     const button = document.getElementById('manual-connect-btn');
     if (status) {
       status.textContent = serverAlive
-        ? `Local server is running · ${Math.max(0, latency)} ms.`
+        ? `The local server is running (${Math.max(0, latency)} ms).`
         : 'Waiting for the local server…';
     }
     if (button) button.hidden = !serverAlive;
@@ -129,7 +129,7 @@
       if (intent !== connectionIntent) return;
       consecutiveFailures = 0;
       hideToast();
-      updateHeaderStatus('online', latency ? `Local · ${latency} ms` : 'Local · <1 ms');
+      updateHeaderStatus('online', latency ? `Connected, ${latency} ms` : 'Connected');
       if (!isConnected) handleServerFound();
     } catch {
       if (intent !== connectionIntent) return;
@@ -151,7 +151,7 @@
     const text = document.getElementById('header-connection-label');
     if (status) {
       status.dataset.connection = state;
-      status.title = label + ' · ' + window.location.host;
+      status.title = `${label} (${window.location.host})`;
     }
     if (text) text.textContent = label;
   }
@@ -251,37 +251,38 @@
       ctx = canvas.getContext('2d'),
       host = $('#webgl-host');
     const root = document.documentElement;
+    // Node colors for light and dark themes.
     const palettes = {
-      project: ['#145d83', '#91ddff'],
-      framework: ['#536fa1', '#adc8f1'],
-      library: ['#246d82', '#78c6df'],
-      platform: ['#7d6337', '#dec28b'],
-      pattern: ['#56507c', '#a9a4d1'],
-      component: ['#38697f', '#9ccee2'],
-      skill: ['#645e83', '#c2b8e2'],
-      plugin: ['#28788a', '#83d4e6'],
-      decision: ['#287b78', '#92d9ce'],
-      lesson: ['#8b6b36', '#d9cb8a'],
-      technology: ['#526d80', '#adc1d0']
+      project: ['#1c49c9', '#93b2ff'],
+      framework: ['#7a3fb8', '#c9a6f2'],
+      library: ['#0f7285', '#79cfe0'],
+      platform: ['#8a5a12', '#e2c07c'],
+      pattern: ['#4b4fae', '#aeb1f0'],
+      component: ['#2f6690', '#9cc9ec'],
+      skill: ['#8c3d72', '#e5a8d0'],
+      plugin: ['#17766a', '#84d6c8'],
+      decision: ['#146c43', '#7ed3a7'],
+      lesson: ['#9a6a00', '#ffd966'],
+      technology: ['#525c6d', '#b3bdce']
     };
     const themeColors = {
       light: {
-        activeEdge: '#135d83',
-        sharedEdge: '#6b91a4',
-        projectEdge: '#7290a0',
-        label: '#17354a',
-        edgeLabel: '#135d83',
-        focus: '#165477',
-        halo: '#edf6fb'
+        activeEdge: '#1c49c9',
+        sharedEdge: '#8b95a8',
+        projectEdge: '#a7b0c0',
+        label: '#141a24',
+        edgeLabel: '#1c49c9',
+        focus: '#141a24',
+        halo: '#fbfcfd'
       },
       dark: {
-        activeEdge: '#91ddff',
-        sharedEdge: '#83acc1',
-        projectEdge: '#567f9a',
-        label: '#edf7ff',
-        edgeLabel: '#b5e8ff',
-        focus: '#d9f4ff',
-        halo: '#0b1d2b'
+        activeEdge: '#93b2ff',
+        sharedEdge: '#6f7d98',
+        projectEdge: '#4d5a72',
+        label: '#e8ecf3',
+        edgeLabel: '#bdd0ff',
+        focus: '#ffd966',
+        halo: '#111722'
       }
     };
     const activeTheme = () => (root?.dataset?.theme === 'dark' ? 'dark' : 'light');
@@ -345,11 +346,11 @@
         projects = await response.json();
         projectsLoaded = true;
         $('#project').innerHTML =
-          '<option value="">Choose a project…</option>' +
+          '<option value="">Choose a repository…</option>' +
           projects
             .map(
               (p) =>
-                `<option value="${esc(p.id)}">${esc(p.root.split(/[\\/]/).filter(Boolean).pop() || p.root)} · ${p.files} ${p.files === 1 ? 'file' : 'files'}</option>`
+                `<option value="${esc(p.id)}">${esc(p.root.split(/[\\/]/).filter(Boolean).pop() || p.root)} (${p.files} ${p.files === 1 ? 'file' : 'files'})</option>`
             )
             .join('');
       } catch {
@@ -425,7 +426,7 @@
           project === '@workspace'
             ? 'All indexed projects'
             : project
-              ? `Project · ${
+              ? `Repository: ${
                   projects
                     .find((p) => p.id === project)
                     ?.root.split(/[\\/]/)
@@ -818,14 +819,14 @@
           .split(',')
           .map((x) => x.trim())
           .filter(Boolean);
-      detail.innerHTML = `<div class="detail-top"><span class="kind-pill">${esc(node.kind)}</span><span class="detail-scope">${node.scope === 'global' ? 'Shared' : 'Repository'}</span></div><h2 class="detail-name">${esc(node.name)}</h2><p class="detail-summary">${esc(node.summary || 'No summary has been added yet.')}</p>${tags.length ? `<div class="tag-list">${tags.map((t) => `<span class="tag"># ${esc(t)}</span>`).join('')}</div>` : ''}${node.freshness ? `<div class="memory-health"><span>Evidence status</span><strong>${esc(node.freshness)} · ${esc(node.verification_state || 'unverified')}</strong></div>` : ''}<div class="detail-section"><h3>Relationships <span>${links.length}</span></h3>${
+      detail.innerHTML = `<div class="detail-top"><span class="kind-pill">${esc(node.kind)}</span><span class="detail-scope">${node.scope === 'global' ? 'Shared' : 'Repository'}</span></div><h2 class="detail-name">${esc(node.name)}</h2><p class="detail-summary">${esc(node.summary || 'No summary has been added yet.')}</p>${tags.length ? `<div class="tag-list">${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}${node.freshness ? `<div class="memory-health"><span>Evidence status</span><strong>${esc(node.freshness)}, ${esc(node.verification_state || 'unverified')}</strong></div>` : ''}<div class="detail-section"><h3>Relationships <span>${links.length}</span></h3>${
         links.length
           ? links
               .map((edge) => {
                 const other = edge.a === node ? edge.b : edge.a;
                 return `<div class="connection"><div class="connection-line"><b>${esc(other.name)}</b><span>${esc(edge.relation.replaceAll('_', ' '))}</span></div><div class="connection-meta"><span>${
                   edge.scope === '*'
-                    ? 'GLOBAL'
+                    ? 'Shared'
                     : esc(
                         projects
                           .find((p) => p.id === edge.scope)
@@ -833,7 +834,7 @@
                           .filter(Boolean)
                           .pop() || edge.scope
                       )
-                }</span><span>WEIGHT <strong>${Number(edge.weight).toFixed(2)}</strong></span></div>${edge.evidence ? `<div class="evidence">${esc(edge.evidence)}</div>` : ''}</div>`;
+                }</span><span>Weight <strong>${Number(edge.weight).toFixed(2)}</strong></span></div>${edge.evidence ? `<div class="evidence">${esc(edge.evidence)}</div>` : ''}</div>`;
               })
               .join('')
           : '<p class="detail-summary">No relationships in this scope.</p>'
@@ -905,7 +906,7 @@
         const tip = $('#tooltip');
         tip.hidden = !node;
         if (node) {
-          tip.textContent = `${node.name} · ${node.kind}`;
+          tip.textContent = `${node.name} (${node.kind})`;
           tip.style.left = `${Math.max(8, Math.min(p.x + 13, width - 190))}px`;
           tip.style.top = `${Math.max(8, Math.min(p.y + 13, height - 40))}px`;
         }
@@ -950,8 +951,8 @@
       $('#view-2d').setAttribute('aria-pressed', String(!three));
       $('#view-3d').setAttribute('aria-pressed', String(three));
       $('#canvas-hint').textContent = three
-        ? 'Drag to orbit · Right-drag to pan · Scroll to zoom'
-        : 'Drag to move · Scroll to zoom';
+        ? 'Drag to orbit, right-drag to pan, scroll to zoom'
+        : 'Drag to move, scroll to zoom';
       if (!three) {
         canvas.hidden = false;
         host.hidden = true;
@@ -971,7 +972,7 @@
           gl = module.createGraph3D(host, {
             onUnavailable: () => {
               setView(false);
-              $('#canvas-hint').textContent = '3D graphics became unavailable · showing 2D';
+              $('#canvas-hint').textContent = '3D graphics became unavailable. Showing 2D.';
               if (gl) {
                 gl.dispose();
                 gl = null;
@@ -1017,7 +1018,7 @@
         $('#view-3d').classList.remove('active');
         $('#view-2d').setAttribute('aria-pressed', 'true');
         $('#view-3d').setAttribute('aria-pressed', 'false');
-        $('#canvas-hint').textContent = '3D unavailable on this device · showing 2D';
+        $('#canvas-hint').textContent = '3D is unavailable on this device. Showing 2D.';
         draw();
       }
     }

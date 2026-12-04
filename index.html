@@ -3,11 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#e6f0f6" />
-    <meta
-      name="description"
-      content="Local-first AI coding memory, context & interactive 2D/3D knowledge graph visualizer."
-    />
+    <meta name="theme-color" content="#f5f6f8" />
+    <meta name="description" content="Your local TokSmart index: code search, graph and memory." />
     <title>TokSmart · Knowledge graph</title>
     <link rel="icon" type="image/svg+xml" href="logo.svg" />
     <script src="theme.js"></script>
@@ -24,22 +21,20 @@
             TokSmart
           </a>
           <label class="theme-control">
-            <span>Theme</span>
+            <span class="sr-only">Theme</span>
             <select data-theme-control aria-label="Theme">
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
+              <option value="system">System theme</option>
+              <option value="light">Light theme</option>
+              <option value="dark">Dark theme</option>
             </select>
           </label>
         </header>
         <h1 id="connect-title" tabindex="-1">Connect to TokSmart</h1>
         <p id="connection-status" role="status">Checking the local server…</p>
-        <button id="manual-connect-btn" class="small-button" type="button" hidden>Connect</button>
+        <button id="manual-connect-btn" class="primary-button" type="button" hidden>Connect</button>
+        <p class="command-title">If the server is stopped, start it in a terminal</p>
         <div class="local-command">
-          <div>
-            <p>Start the server from your terminal</p>
-            <code id="launch-command">npx toksmart@latest serve</code>
-          </div>
+          <code id="launch-command">npx toksmart@latest serve</code>
           <button
             class="small-button copy-button"
             type="button"
@@ -53,13 +48,18 @@
       </main>
     </div>
 
-    <!-- Main Dashboard Application Shell -->
     <div class="app-shell" id="app-shell">
       <header class="topbar">
         <a class="brand" href="/" aria-label="TokSmart home">
           <img class="toksmart-logo" src="logo.svg" alt="" />
           <span>TokSmart</span>
         </a>
+        <label class="repository">
+          <span class="sr-only">Repository</span>
+          <select id="project" aria-label="Repository">
+            <option value="">Choose a project…</option>
+          </select>
+        </label>
         <nav class="topnav" aria-label="Main navigation">
           <button type="button" class="active" data-workspace-view="graph" aria-pressed="true">
             Graph
@@ -87,33 +87,29 @@
           <span id="header-connection-label">Checking server</span>
         </div>
         <label class="theme-control">
-          <span>Theme</span>
+          <span class="sr-only">Theme</span>
           <select data-theme-control aria-label="Theme">
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+            <option value="system">System theme</option>
+            <option value="light">Light theme</option>
+            <option value="dark">Dark theme</option>
           </select>
         </label>
+        <button id="refresh" class="small-button" type="button" title="Reload projects and graph">
+          Refresh
+        </button>
         <button
           id="disconnect-btn"
-          class="header-disconnect-btn"
-          title="Disconnect and show connection screen"
+          class="text-button"
+          type="button"
+          title="Disconnect and show the connection screen"
         >
           Disconnect
-        </button>
-        <button id="refresh" class="icon-button" title="Refresh graph" aria-label="Refresh graph">
-          ↻
         </button>
       </header>
 
       <main class="workspace" aria-label="TokSmart dashboard">
         <aside class="sidebar" aria-label="Graph controls">
-          <h2 class="panel-heading">Explorer</h2>
-          <label class="section-head" for="project">Repository</label>
-          <div class="scope-tabs">
-            <select id="project">
-              <option value="">Choose a project…</option>
-            </select>
+          <div class="scope-tabs" role="group" aria-label="Graph scope">
             <button type="button" class="scope" data-project="@workspace" aria-pressed="false">
               All projects
             </button>
@@ -122,24 +118,35 @@
             </button>
           </div>
           <label class="section-head" for="node-jump">Jump to a node</label>
-          <select id="node-jump" class="health-filter">
+          <select id="node-jump">
             <option value="">Choose a node…</option>
           </select>
-          <details class="graph-filters">
-            <summary>Graph filters</summary>
-            <label class="section-head" for="health-filter">Memory status</label>
-            <select id="health-filter" class="health-filter">
-              <option value="all">All knowledge</option>
-              <option value="verified">Verified and current</option>
-              <option value="stale">Needs revalidation</option>
-              <option value="unverified">Unverified</option>
-            </select>
-            <div class="section-head kind-heading">
-              <span>Node types</span
-              ><button type="button" id="clear-filters" class="text-button">Reset filters</button>
+          <label class="section-head" for="health-filter">Memory status</label>
+          <select id="health-filter">
+            <option value="all">All knowledge</option>
+            <option value="verified">Verified and current</option>
+            <option value="stale">Needs revalidation</option>
+            <option value="unverified">Unverified</option>
+          </select>
+          <div class="section-head kind-heading">
+            <span>Show node types</span>
+            <button type="button" id="clear-filters" class="text-button">Reset</button>
+          </div>
+          <div id="filters" class="filters"></div>
+          <dl class="stats">
+            <div>
+              <dt>Nodes</dt>
+              <dd id="node-count">—</dd>
             </div>
-            <div id="filters" class="filters"></div>
-          </details>
+            <div>
+              <dt>Relationships</dt>
+              <dd id="edge-count">—</dd>
+            </div>
+            <div>
+              <dt>With evidence</dt>
+              <dd id="evidence-count">—</dd>
+            </div>
+          </dl>
         </aside>
 
         <section class="graph-area" aria-label="Interactive knowledge graph">
@@ -147,38 +154,37 @@
             <div class="graph-title">
               <h1>Knowledge graph</h1>
               <span id="scope-label" class="scope-label">Shared knowledge</span>
+              <span id="graph-focus-label" class="graph-focus-label" hidden>Direct neighbors</span>
             </div>
             <div class="graph-tools">
               <label class="searchbox">
                 <input
                   id="search"
-                  placeholder="Filter graph nodes…"
+                  placeholder="Filter nodes"
                   autocomplete="off"
                   aria-label="Search graph"
                   aria-keyshortcuts="/"
                 />
                 <kbd aria-hidden="true">/</kbd>
               </label>
-              <div class="graph-actions">
-                <button
-                  id="focus-neighbors"
-                  class="small-button"
-                  type="button"
-                  aria-pressed="false"
-                  title="Show only the selected node and its direct neighbors"
-                  disabled
-                >
-                  Neighbors
-                </button>
-                <div class="view-toggle" role="group" aria-label="Graph view">
-                  <button id="view-2d" class="active" aria-pressed="true">2D</button>
-                  <button id="view-3d" aria-pressed="false">3D</button>
-                </div>
-                <div class="camera-controls" role="group" aria-label="Graph framing">
-                  <button id="fit" class="small-button" title="Fit graph to view">Fit</button>
-                  <button id="zoom-out" class="round-button" aria-label="Zoom out">−</button>
-                  <button id="zoom-in" class="round-button" aria-label="Zoom in">+</button>
-                </div>
+              <button
+                id="focus-neighbors"
+                class="small-button"
+                type="button"
+                aria-pressed="false"
+                title="Show only the selected node and its direct neighbors"
+                disabled
+              >
+                Neighbors
+              </button>
+              <div class="segmented" role="group" aria-label="Graph view">
+                <button id="view-2d" type="button" class="active" aria-pressed="true">2D</button>
+                <button id="view-3d" type="button" aria-pressed="false">3D</button>
+              </div>
+              <div class="segmented" role="group" aria-label="Graph framing">
+                <button id="fit" type="button" title="Fit graph to view">Fit</button>
+                <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+                <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
               </div>
             </div>
           </div>
@@ -198,10 +204,10 @@
               <code id="empty-command" hidden
                 >npx toksmart@latest add "ABSOLUTE_PATH_TO_REPOSITORY"</code
               >
-              <button id="empty-refresh" type="button" class="small-button" hidden>
+              <button id="empty-refresh" type="button" class="primary-button" hidden>
                 Refresh projects
               </button>
-              <button id="empty-search" type="button" class="small-button" hidden>
+              <button id="empty-search" type="button" class="primary-button" hidden>
                 Search indexed code
               </button>
               <code id="empty-context-command" hidden
@@ -214,37 +220,27 @@
               Arrow keys cycle through visible nodes. Enter focuses the selected node. Use the node
               inspector to read its relationships and evidence.
             </span>
-            <div id="canvas-hint" class="canvas-hint">Drag to move · Scroll to zoom</div>
+            <div id="canvas-hint" class="canvas-hint">Drag to move, scroll to zoom</div>
             <div id="tooltip" class="tooltip" hidden></div>
           </div>
-
-          <footer class="graph-footer">
-            <span id="graph-focus-label" class="graph-focus-label" hidden>Direct neighbors</span>
-            <div class="stat"><strong id="node-count">—</strong><span>Nodes</span></div>
-            <div class="stat"><strong id="edge-count">—</strong><span>Relationships</span></div>
-            <div class="stat">
-              <strong id="evidence-count">—</strong><span>Evidence links</span>
-            </div>
-          </footer>
         </section>
 
-        <aside id="inspector" class="inspector">
+        <aside id="inspector" class="inspector" aria-label="Node details">
           <div class="panel-heading">
-            <strong>Node inspector</strong>
+            <strong>Node details</strong>
             <button
               id="inspector-minimize"
-              class="icon-button inspector-minimize"
+              class="text-button inspector-minimize"
               type="button"
               aria-label="Minimize node inspector"
               title="Minimize node inspector"
               aria-controls="inspector"
             >
-              −
+              Hide
             </button>
           </div>
           <div class="inspector-empty">
-            <h2>No node selected</h2>
-            <p>Choose a node on the graph to see its summary, relationships, and evidence.</p>
+            <p>Select a node to read its summary, relationships and evidence.</p>
           </div>
           <div
             id="detail"
@@ -258,36 +254,50 @@
 
       <button
         id="inspector-restore"
-        class="inspector-restore"
+        class="inspector-restore small-button"
         type="button"
         aria-label="Restore node inspector"
         aria-controls="inspector"
         aria-expanded="false"
         hidden
       >
-        Show node inspector
+        Show node details
       </button>
 
-      <!-- Knowledge Workspace Section -->
       <section
         id="knowledge-workspace"
         class="knowledge-workspace"
         hidden
         aria-labelledby="workspace-title"
       >
-        <header>
-          <h2 id="workspace-title" tabindex="-1">Knowledge workspace</h2>
-          <button type="button" id="workspace-close" aria-label="Close workspace">✕</button>
-        </header>
-        <nav class="workspace-nav" aria-label="Workspace sections">
-          <button type="button" data-view="search" aria-pressed="true">Search</button>
-          <button type="button" data-view="proposals" aria-pressed="false">Memory review</button>
-          <button type="button" data-view="benchmark_list" aria-pressed="false">Benchmarks</button>
-          <button type="button" data-view="dependencies" aria-pressed="false">Dependencies</button>
-          <button type="button" data-view="discover" aria-pressed="false">Patterns</button>
-        </nav>
-        <p id="workspace-scope" class="workspace-scope"></p>
-        <div id="workspace-body" class="workspace-body"></div>
+        <div class="workspace-column">
+          <header>
+            <div>
+              <h2 id="workspace-title" tabindex="-1">Knowledge workspace</h2>
+              <p id="workspace-scope" class="workspace-scope"></p>
+            </div>
+            <button
+              type="button"
+              id="workspace-close"
+              class="small-button"
+              aria-label="Close workspace"
+            >
+              Back to graph
+            </button>
+          </header>
+          <nav class="workspace-nav" aria-label="Workspace sections">
+            <button type="button" data-view="search" aria-pressed="true">Search</button>
+            <button type="button" data-view="proposals" aria-pressed="false">Memory review</button>
+            <button type="button" data-view="benchmark_list" aria-pressed="false">
+              Benchmarks
+            </button>
+            <button type="button" data-view="dependencies" aria-pressed="false">
+              Dependencies
+            </button>
+            <button type="button" data-view="discover" aria-pressed="false">Patterns</button>
+          </nav>
+          <div id="workspace-body" class="workspace-body"></div>
+        </div>
       </section>
     </div>
   </body>

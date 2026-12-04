@@ -23,16 +23,17 @@ are not silently replaced with shorter benchmark-only variants.
 
 - `web/mobile.html`: three prompt cards, prompt previews, one Copy button per mode,
   How to use, and a mobile benchmark report viewer.
-- `web/mobile.css`: reuses `web/styles.css` colors, typography, cards, pills and
-  launch buttons; adds the mobile layout, safe-area navigation and charts.
+- `web/mobile.css`: the complete phone stylesheet, with its own layout, bottom
+  tab bar and charts. The desktop website uses `web/site.css`; neither imports
+  the other.
 - `web/mobile.js`: loads the canonical prompts, copies the exact text, selects text
   for manual copy when clipboard permission is unavailable, and manages report
   import/export and local browser history.
 - `web/prompt-metrics.js`: validates imported runs and calculates matched-trial
   comparisons from stored raw data. It never supplies demonstration measurements.
-- `web/app.js`: phones and iPads route to `mobile.html` without polling loopback.
-  Desktop routing remains the existing local-dashboard flow. `?desktop=1` bypasses
-  mobile routing when a user explicitly chooses PC setup.
+- `web/route.js`: phones and iPads that open a desktop page are sent to the phone
+  page. `?desktop=1` keeps the desktop site for that browser tab. The phone
+  page's Help tab holds the only link to desktop setup.
 
 Use: choose Lite, Pro or Coding, tap Copy prompt, paste it into an AI assistant,
 then send the task. Coding users attach relevant files and describe their stack

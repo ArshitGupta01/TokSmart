@@ -4,6 +4,13 @@
     body = document.querySelector('#workspace-body'),
     scope = document.querySelector('#workspace-scope'),
     project = document.querySelector('#project');
+  const headings = {
+    search: 'Code search',
+    proposals: 'Memory review',
+    benchmark_list: 'Benchmarks',
+    dependencies: 'Dependencies',
+    discover: 'Patterns'
+  };
   let current = 'search',
     token = '',
     generation = 0,
@@ -64,13 +71,38 @@
     body.append(box);
     return box;
   }
+  // One search match, with the file and line ready to paste into an assistant.
+  function searchResult(item) {
+    const box = el('article', undefined, 'workspace-card result');
+    const location = item.path ? item.path + (item.line ? ':' + item.line : '') : '';
+    box.append(
+      el('h3', item.name || item.path),
+      el('div', item.freshness ? `${item.type}, ${item.freshness}` : item.type, 'workspace-meta'),
+      el('p', location || item.summary || '', location ? 'location' : undefined)
+    );
+    if (location) {
+      const copy = el('button', 'Copy location');
+      copy.type = 'button';
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(location);
+          copy.textContent = 'Copied';
+        } catch {
+          copy.textContent = 'Select the path to copy';
+        }
+      };
+      box.append(copy);
+    }
+    return box;
+  }
   async function render() {
     const requestGeneration = ++generation;
     const view = current;
     body.replaceChildren();
     scope.textContent = project.value
-      ? 'Project: ' + projectName()
-      : 'Select a project in the sidebar for search, review, and dependencies.';
+      ? 'Repository: ' + projectName()
+      : 'Choose a repository in the top bar to search, review and see dependencies.';
+    title.textContent = headings[current];
     document.querySelectorAll('.workspace-nav button').forEach((button) => {
       const active = button.dataset.view === current;
       button.classList.toggle('active', active);
@@ -100,20 +132,7 @@
             results.append(el('p', 'No matches found.'));
             return;
           }
-          for (const item of d.results) {
-            const box = el('article', undefined, 'workspace-card');
-            box.append(
-              el('h3', item.name || item.path),
-              el(
-                'div',
-                `${item.type}${item.freshness ? ' · ' + item.freshness : ''}`,
-                'workspace-meta'
-              ),
-              el('p', item.path || item.summary || '')
-            );
-            if (item.why) box.append(el('p', item.why, 'workspace-evidence'));
-            results.append(box);
-          }
+          for (const item of d.results) results.append(searchResult(item));
         } catch (err) {
           if (searchGeneration === generation && !panel.hidden)
             results.append(el('p', err.message));
@@ -140,7 +159,7 @@
         for (const p of d.proposals) {
           const c = card(
             p.name,
-            `${p.kind} · ${p.status} · ${p.verification_state} · ${p.freshness} · confidence ${p.confidence}`,
+            `${p.kind}, ${p.status}, ${p.verification_state}, ${p.freshness}, confidence ${p.confidence}`,
             p.summary
           );
           c.append(el('p', 'Evidence: ' + p.evidence, 'workspace-evidence'));
@@ -258,7 +277,7 @@
         for (const c of d.canonical?.comparisons || []) {
           card(
             c.task_id,
-            `${c.arm} · ${c.measurement_kind} · ${c.comparable ? 'comparable' : 'not comparable'}`,
+            `${c.arm}, ${c.measurement_kind}, ${c.comparable ? 'comparable' : 'not comparable'}`,
             c.comparable
               ? `Recorded token difference: ${c.tokens_saved}. Provider usage and outcomes are caller-reported.`
               : c.reasons.join('; ')
@@ -276,7 +295,7 @@
               : 'not recorded';
           const c = card(
             group.task,
-            `${group.model || 'Model unknown'} · Recorded difference (unverified): ${v(group.recorded_difference)}`,
+            `${group.model || 'Model unknown'}. Recorded difference (unverified): ${v(group.recorded_difference)}`,
             `Baseline: ${describe(group.baseline)}`
           );
           c.append(el('p', `Network: ${describe(group.network)}`));
@@ -307,14 +326,14 @@
         for (const candidate of d.candidates) {
           const c = card(
             candidate.name,
-            `${candidate.kind} · ${candidate.projects} projects`,
+            `${candidate.kind}, ${candidate.projects} projects`,
             candidate.summary
           );
           for (const source of candidate.evidence || [])
             c.append(
               el(
                 'p',
-                `${source.project_id}${source.summary ? ' · ' + source.summary : ''}`,
+                `${source.project_id}${source.summary ? ': ' + source.summary : ''}`,
                 'workspace-evidence'
               )
             );

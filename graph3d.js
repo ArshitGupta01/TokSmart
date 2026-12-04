@@ -9,7 +9,7 @@ export function createGraph3D(host, { onSelect, onHover, color, onUnavailable })
     powerPreference: 'high-performance'
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.setClearColor(0x111914, 0);
+  renderer.setClearColor(0x111722, 0);
   renderer.domElement.setAttribute('aria-label', 'Interactive 3D knowledge graph');
   function onContextLost(event) {
     event.preventDefault();
@@ -33,7 +33,7 @@ export function createGraph3D(host, { onSelect, onHover, color, onUnavailable })
   const group = new THREE.Group();
   scene.add(group);
   // A faint reference grid is decorative; it does not represent graph records.
-  const grid = new THREE.GridHelper(1200, 24, 0x687c6c, 0x596e5f);
+  const grid = new THREE.GridHelper(1200, 24, 0x7a86a0, 0x66728c);
   grid.position.y = -250;
   grid.material.transparent = true;
   grid.material.opacity = 0.27;
@@ -55,8 +55,8 @@ export function createGraph3D(host, { onSelect, onHover, color, onUnavailable })
     target = null,
     resizeObserver = null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  scene.add(new THREE.AmbientLight(0xdcebd9, 1.1));
-  const keyLight = new THREE.PointLight(0xeff8e9, 180000);
+  scene.add(new THREE.AmbientLight(0xdde3f0, 1.1));
+  const keyLight = new THREE.PointLight(0xf2f5ff, 180000);
   keyLight.position.set(150, 220, 480);
   scene.add(keyLight);
   function clear() {

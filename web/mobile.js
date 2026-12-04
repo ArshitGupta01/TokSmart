@@ -281,7 +281,7 @@
       }
       bars(
         section,
-        'Average tokens · purple: input / green: output',
+        'Average tokens (solid: input, striped: output)',
         group.arms,
         'tokens',
         Math.max(...group.arms.map((a) => a.total))

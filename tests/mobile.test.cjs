@@ -368,7 +368,8 @@ test('zero baselines and unknown scores remain unknown; invalid numbers are reje
 
 test('mobile HTML includes local prompt assets and no graph engine', () => {
   const html = readFileSync(join(__dirname, '../web/mobile.html'), 'utf8');
-  assert.match(html, /href="styles.css"/);
+  assert.match(html, /href="mobile.css"/);
+  assert.doesNotMatch(html, /site\.css|route\.js/);
   assert.match(html, /id="prompt-cards"/);
   assert.match(html, /launch-btn/);
   assert.doesNotMatch(html, /graph3d|three\.module|features-ui|src="https:/);
@@ -420,3 +421,47 @@ for (const device of [
     assert.equal(requests, 0);
   });
 }
+
+function route({ userAgent = '', platform = '', maxTouchPoints = 0, search = '', saved } = {}) {
+  const redirects = [];
+  const store = saved || new Map();
+  vm.runInNewContext(readFileSync(join(__dirname, '../web/route.js'), 'utf8'), {
+    window: {
+      location: { search, replace: (url) => redirects.push(url) },
+      sessionStorage: {
+        getItem: (key) => store.get(key) || null,
+        setItem: (key, value) => store.set(key, value)
+      }
+    },
+    navigator: { userAgent, platform, maxTouchPoints },
+    URLSearchParams
+  });
+  return { redirects, store };
+}
+
+test('phones opening a desktop page are sent to the phone site', () => {
+  for (const device of [
+    { userAgent: 'iPhone' },
+    { userAgent: 'Linux; Android 14; Mobile' },
+    { userAgent: 'Macintosh', platform: 'MacIntel', maxTouchPoints: 5 }
+  ]) {
+    assert.deepEqual(route(device).redirects, ['/mobile']);
+  }
+  assert.deepEqual(route({ userAgent: 'Windows NT 10.0', platform: 'Win32' }).redirects, []);
+});
+
+test('a deliberate desktop request is remembered for the tab', () => {
+  const first = route({ userAgent: 'iPhone', search: '?desktop=1' });
+  assert.deepEqual(first.redirects, []);
+  assert.deepEqual(route({ userAgent: 'iPhone', saved: first.store }).redirects, []);
+});
+
+test('desktop and phone pages share no stylesheet and do not link into each other', () => {
+  const read = (name) => readFileSync(join(__dirname, '../web', name), 'utf8');
+  for (const name of ['index.html', 'setup.html']) {
+    assert.match(read(name), /src="route\.js"/);
+    assert.match(read(name), /href="site\.css"/);
+    assert.doesNotMatch(read(name), /mobile\.css|href="\/mobile/);
+  }
+  assert.doesNotMatch(read('mobile.html'), /href="\/"|site\.css/);
+});

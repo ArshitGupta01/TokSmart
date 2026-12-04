@@ -1,529 +1,372 @@
 <!doctype html>
-<html lang="en" data-default-theme="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#081321" />
+    <meta name="theme-color" content="#f5f6f8" />
     <meta
       name="description"
-      content="TokSmart is a local code intelligence engine. Search your repository, trace relationships and give your coding assistant focused context from a local SQLite index."
+      content="TokSmart indexes a repository on your computer and gives your coding assistant the file and line locations a task needs, within a token budget."
     />
-    <title>TokSmart · Know your code before you change it</title>
+    <title>TokSmart · Local code context for coding assistants</title>
     <link rel="icon" type="image/svg+xml" href="logo.svg" />
-    <script>
-      if (new URLSearchParams(location.search).get('desktop') === '1')
-        location.replace('/setup' + location.hash);
-    </script>
+    <script src="route.js"></script>
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="vendor/lenis.css" />
-    <link rel="stylesheet" href="home.css" />
-    <script src="vendor/lenis.min.js" defer></script>
-    <script src="home.js" defer></script>
-    <script type="module" src="vendor/desktop-components.js"></script>
+    <link rel="stylesheet" href="site.css" />
+    <script src="site.js" defer></script>
   </head>
-  <body class="home-page">
+  <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <div class="hero-frame" id="top">
-      <header class="home-header">
-        <a class="brand-badge" href="/" aria-label="TokSmart home"
-          ><img class="toksmart-logo" src="logo.svg" alt="" />TokSmart<span class="brand-period"
-            >.</span
-          ></a
-        >
-        <nav class="home-nav" aria-label="Primary navigation">
-          <a href="#platform">Platform</a><a href="#workflow">How it works</a
-          ><a href="#docs">Docs</a><a href="/mobile">Phone prompts</a>
-        </nav>
-        <div class="header-right">
-          <label class="theme-control home-theme"
-            ><span class="visually-hidden">Theme</span
-            ><select data-theme-control aria-label="Theme">
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select></label
-          >
-          <a class="header-cta" href="/setup">Get started <span aria-hidden="true">→</span></a>
+    <header class="site-header wrap">
+      <a class="brand" href="/" aria-label="TokSmart home">
+        <img class="toksmart-logo" src="logo.svg" alt="" />TokSmart
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#asks">What it answers</a>
+        <a href="#how">How it works</a>
+        <a href="#docs">Docs</a>
+        <a href="https://github.com/ArshitGupta01/TokSmart">GitHub</a>
+      </nav>
+      <label class="theme-control">
+        <span class="visually-hidden">Theme</span>
+        <select data-theme-control aria-label="Theme">
+          <option value="system">System theme</option>
+          <option value="light">Light theme</option>
+          <option value="dark">Dark theme</option>
+        </select>
+      </label>
+      <a class="button small" href="/setup">Set up</a>
+    </header>
+
+    <main id="main">
+      <section class="intro wrap" aria-labelledby="intro-title">
+        <div>
+          <h1 id="intro-title">Send your assistant the lines that matter</h1>
+          <p class="intro-lead">
+            TokSmart indexes a repository on your computer. Your coding assistant asks it where to
+            look, gets file and line locations within a token budget, and can read just those.
+          </p>
+          <div class="intro-actions">
+            <a class="button" href="/setup">Set up TokSmart</a>
+            <a class="button quiet" href="#docs">Read the commands</a>
+          </div>
+          <div class="command">
+            <code>npx toksmart@latest serve</code>
+            <button class="button quiet small" type="button" data-copy aria-label="Copy command">
+              Copy
+            </button>
+          </div>
+          <p class="copy-hint" role="status">Needs Node.js 18+ and Python 3.11+.</p>
         </div>
-      </header>
-      <main id="main">
-        <section class="hero" aria-labelledby="hero-title">
-          <div class="hero-copy">
-            <p class="eyebrow"><span class="eyebrow-line"></span> Local code intelligence</p>
-            <h1 id="hero-title">Know your code.<br /><em>Change it with context.</em></h1>
-            <p class="hero-lead">
-              TokSmart turns a local repository into a searchable map of files, symbols and
-              relationships. Find what matters, trace the impact, and give your coding assistant a
-              focused task brief.
-            </p>
-            <div class="hero-actions">
-              <a class="pill pill-primary" href="/setup"
-                >Get started <span class="arrow-disc" aria-hidden="true">→</span></a
-              ><a class="pill pill-secondary" href="#platform"
-                >Explore the platform <span aria-hidden="true">↓</span></a
+
+        <figure class="excerpt">
+          <p class="excerpt-task">
+            Find how SessionStore expires sessions
+            <span>A task run against the four-file example in the repository</span>
+          </p>
+          <fieldset class="excerpt-views">
+            <legend class="visually-hidden">Example view</legend>
+            <label>
+              <input class="visually-hidden" type="radio" name="view" id="view-files" checked />
+              Files on disk
+            </label>
+            <label>
+              <input class="visually-hidden" type="radio" name="view" id="view-brief" />
+              What the assistant receives
+            </label>
+          </fieldset>
+          <div class="excerpt-body" tabindex="0" role="region" aria-label="Example content">
+            <div class="excerpt-files">
+              <p class="file-name">store.py</p>
+              <!-- prettier-ignore -->
+              <ol class="listing">
+                <li class="sent" data-line="1">class SessionStore:</li>
+                <li class="sent" data-line="2">    def __init__(self, sessions):</li>
+                <li data-line="3">        self.sessions = sessions</li>
+                <li data-line="4"></li>
+                <li class="sent" data-line="5">    def get(self, token):</li>
+                <li data-line="6">        return self.sessions.get(token)</li>
+              </ol>
+              <p class="file-name">test_sessions.py</p>
+              <!-- prettier-ignore -->
+              <ol class="listing">
+                <li data-line="1">import unittest</li>
+                <li data-line="2">from datetime import datetime, timezone</li>
+                <li data-line="3">from handlers import primary, secondary</li>
+                <li class="sent" data-line="4">from store import SessionStore</li>
+                <li data-line="5"></li>
+                <li data-line="6"></li>
+                <li class="sent" data-line="7">class SessionTests(unittest.TestCase):</li>
+                <li class="sent" data-line="8">    def test_known_and_unknown(self):</li>
+                <li data-line="9">        store = SessionStore({"abc": {"user": "Ada"}})</li>
+              </ol>
+              <p class="file-name">handlers.py and auth.py are not mentioned</p>
+            </div>
+            <div class="excerpt-brief">
+              <pre>
+{"imports":["test_sessions.py -> store.py"],
+ "results":[
+  "store.py:1 SessionStore",
+  "store.py:2 SessionStore.__init__",
+  "store.py:5 SessionStore.get",
+  "test_sessions.py:7 SessionTests",
+  "test_sessions.py:8 SessionTests.test_known_and_unknown",
+  "test_sessions.py imports store"]}</pre
               >
             </div>
-            <p class="hero-aside">
-              Runs on your computer · Node.js 18+ · Python 3.11+ <span aria-hidden="true">·</span>
-              <a href="/mobile">Using a phone? Try prompts →</a>
-            </p>
           </div>
-          <div class="hero-product" aria-label="TokSmart dashboard preview">
-            <div class="product-window-bar">
-              <div class="window-mark">
-                <img src="logo.svg" alt="" /><strong>TokSmart</strong><span>/</span
-                ><span>sample-api</span>
-              </div>
-              <span class="window-state"><span></span> Local dashboard</span>
-            </div>
-            <img
-              src="project-preview.webp"
-              width="1280"
-              height="720"
-              alt="TokSmart local dashboard showing a project graph and selected node inspector"
-              fetchpriority="high"
-            />
-          </div>
-        </section>
-      </main>
-    </div>
+          <figcaption>
+            Reading all four files is about <strong>293 tokens</strong>. The reply above is about
+            <strong>68</strong>, and reading <code>store.py</code> afterwards adds about
+            <strong>64</strong>. Estimates are characters ÷ 4; your results depend on your task.
+          </figcaption>
+        </figure>
+      </section>
 
-    <div class="home-content">
-      <div class="home-container">
-        <div class="section-index" aria-label="Page overview">
-          <span>01 / UNDERSTAND</span><span>02 / START</span><span>03 / REFERENCE</span>
+      <section id="asks" class="section" aria-labelledby="asks-title">
+        <div class="wrap">
+          <h2 id="asks-title">Short questions, short answers</h2>
+          <p>
+            Each reply is built to be read by a model: locations and warnings, without repeated
+            fields or advice it did not ask for.
+          </p>
+          <div class="asks">
+            <div class="ask">
+              <div>
+                <h3>Who calls this?</h3>
+                <p>
+                  Check callers before changing shared code. Detection is static, so dynamic calls
+                  can be missed.
+                </p>
+              </div>
+              <pre>
+{"target":"SessionStore","blast_radius":"low","caller_count":1,
+ "callers":{"test_sessions.py":["SessionTests.test_known_and_unknown:9"]}}</pre
+              >
+            </div>
+            <div class="ask">
+              <div>
+                <h3>Show me just those lines</h3>
+                <p>
+                  Read up to 80 lines of an indexed file. Text that looks like a credential is
+                  redacted.
+                </p>
+              </div>
+              <pre>
+1|class SessionStore:
+2|    def __init__(self, sessions):
+3|        self.sessions = sessions
+4|
+5|    def get(self, token):
+6|        return self.sessions.get(token)</pre
+              >
+            </div>
+            <div class="ask">
+              <div>
+                <h3>I already told you that</h3>
+                <p>
+                  Ask again in the same session and unchanged results are left out instead of being
+                  sent twice.
+                </p>
+              </div>
+              <pre>
+{"results":[],"suppressed_seen":6,
+ "note":"Already supplied in this session; pass include_seen=true to resend."}</pre
+              >
+            </div>
+            <div class="ask">
+              <div>
+                <h3>Where were we?</h3>
+                <p>
+                  Save the goal, decisions and test results. After a restart or a cleared chat, one
+                  call brings them back.
+                </p>
+              </div>
+              <pre>
+{"goal":"Expire sessions after logout",
+ "decisions":["Keep the SessionStore API (two callers)"],
+ "tests":["test_logout: fail (exit 1)"]}</pre
+              >
+            </div>
+          </div>
         </div>
-        <section
-          id="platform"
-          class="platform-section section-spacing"
-          aria-labelledby="platform-title"
-        >
-          <div class="section-heading">
-            <p class="overline">The platform / 01</p>
-            <h2 id="platform-title">A clearer view of<br /><em>what connects.</em></h2>
-            <p>
-              TokSmart indexes your chosen repository without executing its source. Move from a name
-              to its callers, imports and surrounding files, then decide what to change.
-            </p>
-          </div>
-          <div class="feature-grid">
-            <article class="feature-card feature-large">
-              <span class="feature-number">01 / SEE</span>
-              <div class="feature-art graph-art" aria-hidden="true">
-                <span class="art-node art-a">auth.py</span
-                ><span class="art-node art-b">sessions.py</span
-                ><span class="art-node art-c">store.py</span
-                ><svg viewBox="0 0 560 220" preserveAspectRatio="none">
-                  <path d="M115 110 C 195 110, 210 58, 285 78 S 360 164, 440 130" />
-                </svg>
-              </div>
-              <h3>Follow the relationships.</h3>
-              <p>
-                Explore indexed files, symbols, imports and supported static call paths in the 2D
-                graph. Switch to 3D when you want a different view.
-              </p>
-            </article>
-            <article class="feature-card">
-              <span class="feature-number">02 / FIND</span>
-              <div class="feature-art search-art" aria-hidden="true">
-                <span>⌕ &nbsp; SessionStore</span
-                ><span><b>ƒ</b> &nbsp; store.py <small>SessionStore</small></span
-                ><span><b>→</b> &nbsp; test_sessions.py <small>caller</small></span>
-              </div>
-              <h3>Search beyond filenames.</h3>
-              <p>
-                Find indexed symbols and files, inspect source ranges and see relevant relationships
-                before opening an editor.
-              </p>
-            </article>
-            <article class="feature-card">
-              <span class="feature-number">03 / BRIEF</span>
-              <div class="feature-art brief-art" aria-hidden="true">
-                <span>task_context.json</span><span class="brief-line wide"></span
-                ><span class="brief-line"></span><span class="brief-line short"></span
-                ><span class="brief-tag">budget: 600 tokens</span>
-              </div>
-              <h3>Send less, with purpose.</h3>
-              <p>
-                Build a bounded context brief for a task. Session deduplication and checkpoints help
-                avoid repeating unchanged context.
-              </p>
-            </article>
-          </div>
-          <div class="honesty-strip">
-            <span class="star-mark" aria-hidden="true">◆</span>
-            <p>
-              <strong>Local by design.</strong> The SQLite index stays on your computer. You choose
-              which project to add and which context to send to an assistant. Assistant providers
-              handle anything you share with them under their own policies.
-            </p>
-          </div>
-        </section>
+      </section>
 
-        <section
-          id="workflow"
-          class="workflow-section section-spacing"
-          aria-labelledby="workflow-title"
-        >
-          <div class="section-heading compact">
-            <p class="overline">Start in minutes / 02</p>
-            <h2 id="workflow-title">From repository to<br /><em>relevant context.</em></h2>
-          </div>
-          <div class="workflow-grid">
-            <article class="workflow-step">
-              <span>01</span>
-              <h3>Start the server</h3>
+      <section id="how" class="section" aria-labelledby="how-title">
+        <div class="wrap">
+          <h2 id="how-title">How it works</h2>
+          <ol class="steps">
+            <li>
+              <h3>Index your repository</h3>
               <p>
-                Run TokSmart on your computer. The setup page watches the local health endpoint,
-                shows ping and opens the dashboard when you choose.
+                TokSmart records files, symbols, imports and supported call paths in a local SQLite
+                database. It never runs your code.
               </p>
-              <a href="/setup">Open guided setup →</a>
-            </article>
-            <article class="workflow-step">
-              <span>02</span>
-              <h3>Add a project</h3>
+            </li>
+            <li>
+              <h3>Answer within a budget</h3>
               <p>
-                Index an explicitly selected repository. Search works as soon as supported files and
-                symbols have been indexed.
+                Word and relationship matching ranks what fits the task. No embeddings and no model
+                calls are involved.
               </p>
-              <code>toksmart add /path/to/project</code>
-            </article>
-            <article class="workflow-step">
-              <span>03</span>
-              <h3>Trace and retrieve</h3>
+            </li>
+            <li>
+              <h3>Keep what you approve</h3>
               <p>
-                Use the dashboard, CLI or an MCP client to search, inspect impact and retrieve a
-                task brief with a chosen budget.
+                Your assistant can propose lessons. Only you can approve one, in the dashboard or
+                the command line, before it is reused.
               </p>
-              <a href="#docs">See commands →</a>
-            </article>
-          </div>
-          <div class="command-feature">
-            <div>
-              <p class="overline">Quick start / terminal</p>
-              <h3>One command to launch.</h3>
-              <p>
-                Keep the terminal running, then use the guided setup page to see the live connection
-                status.
-              </p>
-              <span>Node.js 18+ and Python 3.11+ required</span>
-            </div>
-            <div class="command-box">
-              <div class="command-top"><span>Terminal</span><span>01 — 02</span></div>
-              <div class="command-row">
-                <code><span>$</span> npx toksmart@latest serve --no-browser</code
-                ><button
-                  type="button"
-                  data-copy="npx toksmart@latest serve --no-browser"
-                  aria-label="Copy quick start command"
-                >
-                  Copy
-                </button>
-              </div>
-              <p id="command-feedback" role="status" aria-live="polite"></p>
-              <a href="/setup">Continue to server setup <span aria-hidden="true">→</span></a>
-            </div>
-          </div>
-        </section>
+            </li>
+          </ol>
+        </div>
+      </section>
 
-        <section class="product-section section-spacing" aria-labelledby="product-title">
-          <div class="section-heading compact">
-            <p class="overline">Inside the dashboard</p>
-            <h2 id="product-title">See the work<br /><em>before you do it.</em></h2>
-            <p>
-              Preview the real TokSmart interface. The dashboard runs locally after you start the
-              server.
-            </p>
-          </div>
-          <tab-container class="showcase" id="showcase">
-            <div class="showcase-tabs" slot="tablist-wrapper">
-              <span>TokSmart / sample project</span>
-              <div role="tablist" aria-label="Dashboard views">
-                <button
-                  type="button"
-                  role="tab"
-                  id="home-graph-tab"
-                  aria-controls="home-graph"
-                  aria-selected="true"
-                >
-                  Graph</button
-                ><button
-                  type="button"
-                  role="tab"
-                  id="home-search-tab"
-                  aria-controls="home-search"
-                  aria-selected="false"
-                  tabindex="-1"
-                >
-                  Code search</button
-                ><button
-                  type="button"
-                  role="tab"
-                  id="home-project-tab"
-                  aria-controls="home-project"
-                  aria-selected="false"
-                  tabindex="-1"
-                >
-                  Project view
-                </button>
-              </div>
-            </div>
-            <div
-              id="home-graph"
-              role="tabpanel"
-              aria-labelledby="home-graph-tab"
-              data-tab-container-no-tabstop
-            >
-              <img
-                src="desktop-preview.webp"
-                width="1064"
-                height="665"
-                loading="lazy"
-                alt="TokSmart graph view with a selected Session store node and related files"
-              />
-            </div>
-            <div
-              id="home-search"
-              role="tabpanel"
-              aria-labelledby="home-search-tab"
-              data-tab-container-no-tabstop
-              hidden
-            >
-              <img
-                src="search-preview.webp"
-                width="600"
-                height="665"
-                loading="lazy"
-                alt="Code search results for SessionStore"
-              />
-            </div>
-            <div
-              id="home-project"
-              role="tabpanel"
-              aria-labelledby="home-project-tab"
-              data-tab-container-no-tabstop
-              hidden
-            >
-              <img
-                src="project-preview.webp"
-                width="1280"
-                height="720"
-                loading="lazy"
-                alt="TokSmart project view showing a graph and node inspector"
-              />
-            </div>
-          </tab-container>
-        </section>
-
-        <section id="docs" class="docs-section section-spacing" aria-labelledby="docs-title">
-          <div class="section-heading compact">
-            <p class="overline">Reference / 03</p>
-            <h2 id="docs-title">Everything you need<br /><em>to get moving.</em></h2>
-            <p>
-              Commands and practical answers in one place. The repository has the complete CLI and
-              integration reference.
-            </p>
-          </div>
-          <div class="docs-layout">
-            <nav aria-label="Documentation sections" class="docs-nav">
-              <a href="#install">Install</a><a href="#index-project">Index a project</a
-              ><a href="#cli">Search and context</a><a href="#assistants">Connect an assistant</a
-              ><a href="#phone">Phone prompts</a><a href="#faq">Troubleshooting</a>
+      <section id="docs" class="section" aria-labelledby="docs-title">
+        <div class="wrap">
+          <h2 id="docs-title">Commands</h2>
+          <div class="docs">
+            <nav class="docs-nav" aria-label="Documentation sections">
+              <a href="#install">Start the server</a>
+              <a href="#index-project">Add a repository</a>
+              <a href="#cli">Search and context</a>
+              <a href="#assistants">Connect an assistant</a>
+              <a href="#faq">Troubleshooting</a>
+              <a href="#references">References</a>
             </nav>
-            <div class="docs-main">
-              <article id="install" class="doc-block">
-                <div class="doc-label">01 / INSTALL</div>
-                <div>
-                  <h3>Start the local dashboard</h3>
-                  <p>
-                    Install Node.js 18+ and Python 3.11+. Run the command on the computer with your
-                    repository. Keep the terminal open. The hosted setup page checks
-                    <code>127.0.0.1:8765</code> automatically; the dashboard itself is local.
-                  </p>
-                  <pre><code>npx toksmart@latest serve --no-browser</code></pre>
-                  <p>
-                    Prefer a stable command? Run <code>npm install --global toksmart</code>, then
-                    <code>toksmart serve --no-browser</code>.
-                  </p>
-                  <a href="/setup">Start guided setup →</a>
-                </div>
+            <div>
+              <article id="install">
+                <h3>Start the server</h3>
+                <p>
+                  Run this on the computer that holds your repository and keep the terminal open.
+                  The dashboard is served from your machine at <code>127.0.0.1:8765</code>.
+                </p>
+                <pre>npx toksmart@latest serve</pre>
+                <p>
+                  For a stable command, run <code>npm install --global toksmart</code> and then
+                  <code>toksmart serve</code>. The <a href="/setup">setup page</a> shows when the
+                  server is ready.
+                </p>
               </article>
-              <article id="index-project" class="doc-block">
-                <div class="doc-label">02 / INDEX</div>
-                <div>
-                  <h3>Add your repository</h3>
-                  <p>
-                    Open a second terminal at your project root. TokSmart indexes only the
-                    repository path you choose. Refresh the dashboard and select your project after
-                    the command finishes.
-                  </p>
-                  <pre><code># macOS or Linux
+              <article id="index-project">
+                <h3>Add a repository</h3>
+                <p>In a second terminal, at your project root. Only that folder is indexed.</p>
+                <pre>
+# macOS or Linux
 toksmart add "$(pwd)"
-
 # Windows PowerShell
-toksmart add "$($PWD.Path)"</code></pre>
-                  <p>
-                    Run <code>toksmart projects</code> for index counts and errors, or
-                    <code>toksmart sync</code> after changes. A new project can have searchable code
-                    before it has memory nodes in the graph.
-                  </p>
-                </div>
+toksmart add "$($PWD.Path)"</pre
+                >
+                <p>
+                  <code>toksmart projects</code> lists counts and errors.
+                  <code>toksmart sync</code> picks up changes.
+                </p>
               </article>
-              <article id="cli" class="doc-block">
-                <div class="doc-label">03 / RETRIEVE</div>
-                <div>
-                  <h3>Search, trace, brief</h3>
-                  <p>
-                    Search indexed names and paths. Impact reports statically detected callers and
-                    dependencies, so dynamic calls can be missing. Context ranks metadata and
-                    approved lessons to fit the requested budget.
-                  </p>
-                  <pre><code>toksmart search "SessionStore" --project "/path/to/project"
+              <article id="cli">
+                <h3>Search and context</h3>
+                <pre>
+toksmart search "SessionStore" --project "/path/to/project"
 toksmart impact "SessionStore" --project "/path/to/project"
-toksmart context --project "/path/to/project" --task "Find session expiry" --budget 600 --session-id fix-1 --prompt</code></pre>
-                  <p>
-                    Reuse the session ID to suppress unchanged results. Use
-                    <code>toksmart checkpoint --project PATH --session-id fix-1</code> to recall a
-                    compact session summary.
-                  </p>
-                  <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/CLI.md"
-                    >Full CLI reference →</a
-                  >
-                </div>
+toksmart context --project "/path/to/project" --task "Find session expiry" --budget 600 --session-id fix-1 --prompt</pre
+                >
+                <p>
+                  Reuse the session ID to leave out unchanged results.
+                  <code>toksmart checkpoint --project PATH --session-id fix-1</code> summarizes a
+                  long session.
+                </p>
               </article>
-              <article id="assistants" class="doc-block">
-                <div class="doc-label">04 / CONNECT</div>
-                <div>
-                  <h3>Bring context into your assistant</h3>
-                  <p>
-                    Install the global launcher before setting up an MCP client. Preview the
-                    proposed configuration first, apply it when ready, and restart your client.
-                    Codex and Antigravity have setup options; other stdio clients can run
-                    <code>toksmart mcp --compact-tools</code>.
-                  </p>
-                  <pre><code>toksmart setup --project "/path/to/project" --client codex
+              <article id="assistants">
+                <h3>Connect an assistant</h3>
+                <p>
+                  Preview the configuration, apply it, then restart your client. Codex and
+                  Antigravity have setup options. Other MCP clients can run
+                  <code>toksmart mcp</code>.
+                </p>
+                <pre>
+toksmart setup --project "/path/to/project" --client codex
 toksmart setup --project "/path/to/project" --client codex --apply
-toksmart setup --test-connection</code></pre>
-                  <p>
-                    Agents can propose lessons; only an operator can approve them for later
-                    retrieval.
-                  </p>
-                  <a
-                    href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/CLIENT_COMPATIBILITY.md"
-                    >Client compatibility →</a
-                  >
-                </div>
+toksmart setup --test-connection</pre
+                >
               </article>
-              <article id="phone" class="doc-block">
-                <div class="doc-label">05 / PHONE</div>
-                <div>
-                  <h3>Prompts without the desktop server</h3>
+              <article id="faq">
+                <h3>Troubleshooting</h3>
+                <details>
+                  <summary>The setup page keeps waiting for the server</summary>
                   <p>
-                    On a phone, choose Lite for quick requests, Pro for longer work or Coding for
-                    reuse-first development. Copy a prompt and paste it into your AI assistant
-                    before your task. This page does not require TokSmart to be running.
+                    Keep <code>serve</code> running on this computer. The setup page checks port
+                    8765; if you chose another port, open the printed address directly.
+                    <code>npx toksmart@latest doctor --format text</code> checks your environment.
                   </p>
-                  <a href="/mobile">Explore phone prompts →</a>
-                </div>
+                </details>
+                <details>
+                  <summary>Does my repository leave my computer?</summary>
+                  <p>
+                    Indexing and storage are local. This website only checks the health address on
+                    your own machine. A cloud assistant receives whatever context you give it.
+                  </p>
+                </details>
+                <details>
+                  <summary>Will it always save tokens?</summary>
+                  <p>
+                    No fixed saving is promised. In small agent trials usage was mixed, and some
+                    agents never called the tools. Measure your own tasks.
+                  </p>
+                </details>
+                <details>
+                  <summary>Which languages are indexed?</summary>
+                  <p>
+                    Coverage varies by language. <code>toksmart capabilities</code> prints the
+                    current list. Ignored, sensitive, oversized and unsupported files are skipped.
+                  </p>
+                </details>
+              </article>
+              <article id="references">
+                <h3>References</h3>
+                <ul class="references">
+                  <li>
+                    <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/CLI.md"
+                      >Command reference</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/CLIENT_COMPATIBILITY.md"
+                      >Client compatibility</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/BENCHMARK_PILOT.md"
+                      >Benchmark trials and limits</a
+                    >
+                  </li>
+                  <li>
+                    <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/MIGRATION.md"
+                      >Migrating an older index</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/DEVELOPMENT.md"
+                      >Developer guide</a
+                    >
+                  </li>
+                  <li>
+                    <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/POLICY.md"
+                      >Security policy</a
+                    >
+                  </li>
+                </ul>
               </article>
             </div>
           </div>
-          <div class="resource-heading">
-            <h3>Go deeper.</h3>
-            <p>Full references, measurement methods and maintenance guides live with the source.</p>
-          </div>
-          <div class="resource-grid">
-            <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/CLI.md"
-              ><span>REFERENCE / 01</span><strong>CLI commands</strong
-              ><small>Projects, context, backup and restore</small><b aria-hidden="true">→</b></a
-            >
-            <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/BENCHMARK_PILOT.md"
-              ><span>EVIDENCE / 02</span><strong>Benchmark results</strong
-              ><small>Measured trials and their limitations</small><b aria-hidden="true">→</b></a
-            >
-            <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/MOBILE_PROMPTS.md"
-              ><span>PROTOCOL / 03</span><strong>Phone prompt modes</strong
-              ><small>Prompt details and fair comparisons</small><b aria-hidden="true">→</b></a
-            >
-            <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/DEVELOPMENT.md"
-              ><span>BUILD / 04</span><strong>Developer guide</strong
-              ><small>Architecture, source map and tests</small><b aria-hidden="true">→</b></a
-            >
-            <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/MIGRATION.md"
-              ><span>DATA / 05</span><strong>Migration guide</strong
-              ><small>Moving an existing local index</small><b aria-hidden="true">→</b></a
-            >
-            <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/POLICY.md"
-              ><span>TRUST / 06</span><strong>Security policy</strong
-              ><small>Local boundaries and disclosure</small><b aria-hidden="true">→</b></a
-            >
-          </div>
-        </section>
-        <section id="faq" class="faq-section section-spacing" aria-labelledby="faq-title">
-          <div class="section-heading compact">
-            <p class="overline">Good to know</p>
-            <h2 id="faq-title">Questions, answered.</h2>
-          </div>
-          <div class="faq-list">
-            <details>
-              <summary>Why is the setup page still waiting for the server?</summary>
-              <p>
-                Keep <code>serve</code> running on the same computer and check the address printed
-                in the terminal. The hosted setup page checks port 8765. If you chose another port,
-                open its local address directly. Run
-                <code>npx toksmart@latest doctor --format text</code> for environment checks.
-              </p>
-            </details>
-            <details>
-              <summary>Does TokSmart send my repository to the website?</summary>
-              <p>
-                No. Indexing and storage happen locally in SQLite. The website checks the health
-                endpoint at 127.0.0.1 in your browser. If you use a cloud assistant, only send the
-                context you choose and follow that provider’s data policy.
-              </p>
-            </details>
-            <details>
-              <summary>Will it always save tokens?</summary>
-              <p>
-                No fixed savings are promised. Context is budgeted and can suppress unchanged
-                results within a session. In small matched agent trials, token use was mixed and
-                some agents did not call the tools. Measure your own tasks and quality before
-                drawing conclusions.
-              </p>
-            </details>
-            <details>
-              <summary>Which languages and files does it index?</summary>
-              <p>
-                Coverage varies by language and relationship type. Run
-                <code>toksmart capabilities</code> for the current support list. Ignored, sensitive,
-                oversized or unsupported files can be excluded; notebook code cells are outside
-                source indexing.
-              </p>
-            </details>
-          </div>
-        </section>
-        <section class="end-cta" aria-labelledby="end-title">
-          <p class="overline">Ready when you are</p>
-          <h2 id="end-title">Give your next change<br /><em>some context.</em></h2>
-          <a class="pill pill-primary" href="/setup"
-            >Get started <span class="arrow-disc" aria-hidden="true">→</span></a
-          >
-        </section>
-      </div>
-    </div>
-    <footer class="home-footer">
-      <div class="home-container">
-        <a class="brand-badge" href="#top"
-          ><img class="toksmart-logo" src="logo.svg" alt="" />TokSmart<span class="brand-period"
-            >.</span
-          ></a
-        ><span>Local code intelligence, on your terms.</span>
-        <nav aria-label="Footer links">
-          <a href="/setup">Setup</a><a href="/mobile">Phone prompts</a
-          ><a href="https://github.com/ArshitGupta01/TokSmart">GitHub →</a>
-        </nav>
-      </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer wrap">
+      <span>TokSmart is open source under the MIT license.</span>
+      <a href="/setup">Set up</a>
+      <a href="https://github.com/ArshitGupta01/TokSmart">GitHub</a>
     </footer>
   </body>
 </html>

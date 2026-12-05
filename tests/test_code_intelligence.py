@@ -138,9 +138,9 @@ def save_data(data):
         )
         self.assertNotIn("error", res)
         self.assertEqual(res["blast_radius"], "no_static_callers_detected")
-        self.assertIn("NO STATIC CALLERS DETECTED", res["ponytail_guidance"])
-        self.assertIn("NOT evidence of safe removal", res["ponytail_guidance"])
-        self.assertIn("dynamically", res["ponytail_guidance"])
+        self.assertIn("NO STATIC CALLERS DETECTED", res["guidance"])
+        self.assertIn("NOT evidence of safe removal", res["guidance"])
+        self.assertIn("dynamically", res["guidance"])
         self.assertTrue(any("Dynamic dispatch" in rule for rule in res["decision_ladder"]))
 
     def test_javascript_typescript_ast_class_methods(self):

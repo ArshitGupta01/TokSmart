@@ -50,9 +50,9 @@ The MCP server and `context --prompt` send only what changes the assistant's nex
 | Checkpoint | Goal, source changes, open blockers, decisions, latest test results, notes, lessons and recent files, newest first, within `budget`. |
 | Sync | Counts and up to 10 error paths. |
 
-When a client omits `session_id`, the server assigns one for its own lifetime. After the assistant's chat is cleared or compacted, pass `include_seen: true` to receive earlier results again. Calling `checkpoint` with only the project after a restart returns the most recently saved state and its `session_id`; pass that ID to `checkpoint` to add to it. Add `"verbose": true` to any tool arguments (or a `lazytoken` payload) for one full reply. Deduplication records older than 30 days are removed when the server starts; saved goals, decisions, blockers, test results, notes and memories are kept.
+When a client omits `session_id`, the server assigns one for its own lifetime. After the assistant's chat is cleared or compacted, pass `include_seen: true` to receive earlier results again. Calling `checkpoint` with only the project after a restart returns the most recently saved state and its `session_id`; pass that ID to `checkpoint` to add to it. Add `"verbose": true` to any tool arguments (or a `toksmart` payload) for one full reply. Deduplication records older than 30 days are removed when the server starts; saved goals, decisions, blockers, test results, notes and memories are kept.
 
-To save state, call the `lazytoken` tool with action `checkpoint` and any of `goal`, `decisions`, `blockers`, `test_outcomes` or `breadcrumbs` in the payload.
+To save state, call the `toksmart` tool with action `checkpoint` and any of `goal`, `decisions`, `blockers`, `test_outcomes` or `breadcrumbs` in the payload.
 
 ## Installation and storage
 

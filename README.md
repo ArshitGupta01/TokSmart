@@ -86,7 +86,7 @@ Restart your client, check its tool list, and try `get_task_context` for your re
 | `inspect_source_range` | Read up to 80 lines of an eligible indexed file. TokSmart redacts recognizable credential patterns. |
 | `inspect_impact` | Trace statically detected callers and dependencies for a file or symbol. |
 | `clear_context_session` | Reset the session's deduplication state. |
-| `lazytoken` | Search, save or recover a checkpoint, or submit a completed task with evidence for review. The tool keeps its legacy name for compatibility. |
+| `toksmart` | Search, save or recover a checkpoint, or submit a completed task with evidence for review. The earlier name `lazytoken` still works. |
 
 ## How TokSmart works
 

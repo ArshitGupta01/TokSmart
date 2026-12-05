@@ -1780,7 +1780,7 @@ def main() -> None:
     sr.add_argument("--project", default="")
     impact_cmd = sub.add_parser(
         "impact",
-        help="Blast-radius and call-graph impact analysis for a symbol or file (GitNexus + Ponytail style)",
+        help="Blast-radius and call-graph impact analysis for a symbol or file",
     )
     impact_cmd.add_argument(
         "target",

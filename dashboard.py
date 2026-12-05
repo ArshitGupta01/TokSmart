@@ -22,9 +22,6 @@ import kn
 HERE = Path(__file__).resolve().parent
 HEALTH_ORIGINS = {
     "https://toksmart.vercel.app",
-    "https://repomind-live.vercel.app",
-    "https://repomind-graph.vercel.app",
-    "https://lazytoken-steel.vercel.app",
 }
 
 

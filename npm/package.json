@@ -1,7 +1,7 @@
 {
   "name": "toksmart",
   "version": "0.5.4",
-  "description": "Local-first AI coding memory, AST graph intelligence, and zero-amnesia context engine",
+  "description": "Local code search, budgeted context and reviewed memory for AI coding assistants",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/ArshitGupta01/TokSmart.git" },
   "bin": { "toksmart": "launcher.cjs", "repomind": "launcher.cjs", "lazytoken": "launcher.cjs" },

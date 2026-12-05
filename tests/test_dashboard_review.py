@@ -90,7 +90,7 @@ class LocalReviewTests(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
-            trusted = "https://lazytoken-steel.vercel.app"
+            trusted = "https://toksmart.vercel.app"
             try:
                 conn.request("GET", "/api/health", headers={"Origin": trusted})
                 response = conn.getresponse()

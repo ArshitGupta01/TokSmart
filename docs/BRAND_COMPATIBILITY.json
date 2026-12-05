@@ -25,12 +25,12 @@
       "id": "repomind-cli-and-browser",
       "identifier": "repomind",
       "category": "compatibility-only",
-      "reason": "Earlier CLI registrations, API routes, browser storage keys, and hosted health origins still need a safe migration path.",
+      "reason": "Earlier CLI registrations, API routes and browser storage keys still need a safe migration path.",
       "allowed_surfaces": [
         "npm/package.json bin alias",
         "kn.py structured-action alias",
         "app.js legacy browser storage keys",
-        "dashboard.py legacy API route, review header, and health-origin allowlist",
+        "dashboard.py legacy API route and review header",
         "features-ui.js legacy fallback route"
       ],
       "preferred_replacement": "toksmart",
@@ -83,8 +83,7 @@
       "known_surfaces": [
         "web/index.html phone banner (corrected)",
         "docs/MIGRATION.md current CLI commands (corrected)",
-        "hf_space/app.py current title (corrected)",
-        ".codex/agents/ role filenames and descriptions (corrected)"
+        "hf_space/app.py current title (corrected)"
       ],
       "preferred_replacement": "TokSmart",
       "removal_requires": "None when the identifier is not a persisted format, supported command, configured endpoint, or verified artifact path."

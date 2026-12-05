@@ -1285,7 +1285,7 @@ def _is_test_path(path):
 
 
 def impact_analysis(kn, args, conn):
-    """Analyze blast radius, call hierarchy, and dependency impact for a symbol or file (GitNexus + Ponytail style)."""
+    """Analyze blast radius, call hierarchy, and dependency impact for a symbol or file."""
     project = project_id(kn, conn, args.get("project"))
     if not project:
         return {"error": "An indexed project is required."}
@@ -1502,14 +1502,14 @@ def impact_analysis(kn, args, conn):
         blast_radius = "high"
         advice = (
             f"HIGH BLAST RADIUS ({call_count} confirmed inbound call sites across {len(affected_files)} files). "
-            "Ponytail Senior Dev Rule: Do not modify existing function signature or return contract. "
+            "Do not modify existing function signature or return contract. "
             "Make minimal surgical changes or introduce optional parameters to avoid cascading regressions."
         )
     elif call_count >= 2:
         blast_radius = "medium"
         advice = (
             f"MEDIUM BLAST RADIUS ({call_count} confirmed inbound call sites across {len(affected_files)} files). "
-            "Ponytail Senior Dev Rule: Ensure callers are tested before changing behaviour."
+            "Ensure callers are tested before changing behaviour."
         )
     elif call_count == 1:
         blast_radius = "low"
@@ -1548,7 +1548,7 @@ def impact_analysis(kn, args, conn):
             "outbound_calls": len(outbound_callees),
             "affected_files": len(affected_files),
         },
-        "ponytail_guidance": advice,
+        "guidance": advice,
         "decision_ladder": [
             "1. YAGNI: The best code is the code you never wrote.",
             "2. Reuse: Check if an existing function in affected_files already solves this.",

@@ -375,8 +375,18 @@ class McpCommandTests(unittest.TestCase):
         self.assertLess(len(default), len(full))
         self.assertLess(len(json.dumps(default)), len(json.dumps(full)) / 3)
 
+    def test_earlier_tool_names_still_work(self):
+        with tempfile.TemporaryDirectory() as temp:
+            db = kn.connect(Path(temp) / "alias.sqlite3")
+            try:
+                for name in ("toksmart", "lazytoken", "repomind"):
+                    reply = kn.call(name, {"action": "benchmark_list", "payload": {}}, db)
+                    self.assertNotIn("error", reply, name)
+            finally:
+                db.close()
+
     def test_catalog_documents_how_to_save_state(self):
-        local = next(tool for tool in kn.mcp_tools(True) if tool["name"] == "lazytoken")
+        local = next(tool for tool in kn.mcp_tools(True) if tool["name"] == "toksmart")
         for field in ("goal", "decisions", "blockers", "test_outcomes", "complete_task"):
             self.assertIn(field, local["description"])
 

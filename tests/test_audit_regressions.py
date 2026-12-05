@@ -479,7 +479,7 @@ export { thing } from './export';
         standard = json.dumps(kn.mcp_tools(), ensure_ascii=False)
         compact = json.dumps(kn.mcp_tools(True), ensure_ascii=False)
         self.assertLess(len(compact), len(standard))
-        lazy = next(tool for tool in kn.mcp_tools(True) if tool["name"] == "lazytoken")
+        lazy = next(tool for tool in kn.mcp_tools(True) if tool["name"] == "toksmart")
         self.assertNotIn("review", lazy["inputSchema"]["properties"]["action"]["enum"])
         self.assertTrue(any(tool["name"] == "get_task_context" for tool in kn.mcp_tools(True)))
 

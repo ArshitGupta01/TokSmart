@@ -25,3 +25,7 @@ _workspace/
 task.md
 *.log
 
+
+# Local coding-agent setup, kept out of the repository
+.codex/
+AGENTS.md

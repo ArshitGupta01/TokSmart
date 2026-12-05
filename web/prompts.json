@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "origin": "Authored from Pasted text.txt requirements; no pre-existing Lite or Pro prompt was found.",
+  "origin": "TokSmart prompt library.",
   "modes": {
     "lite": {
       "name": "TokSmart Lite",

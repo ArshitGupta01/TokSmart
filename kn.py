@@ -617,7 +617,7 @@ def sync(
     index_state = conn.execute(
         "SELECT extractor_version FROM index_state WHERE project_id=?", (project,)
     ).fetchone()
-    reextract = not index_state or index_state[0] < 6
+    reextract = not index_state or index_state[0] < 7
 
     existing_files = {
         r[0]: r[1]
@@ -872,7 +872,7 @@ def sync(
         conn.executemany(
             "INSERT INTO index_errors VALUES(?,?)", [(project, path) for path in errors]
         )
-        conn.execute("INSERT OR REPLACE INTO index_state VALUES(?,6)", (project,))
+        conn.execute("INSERT OR REPLACE INTO index_state VALUES(?,7)", (project,))
         conn.execute(
             "INSERT INTO sync_generations VALUES(?,1) ON CONFLICT(project_id) DO UPDATE SET generation=generation+1",
             (project,),

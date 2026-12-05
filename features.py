@@ -906,6 +906,12 @@ EXACT_NAME_BONUS = 40
 NAMED_FILE_BONUS = 8
 
 
+_PLAIN_WORDS = set(
+    "the this that these which what does when with for and its are was has have into from "
+    "handles called named returns does use uses is it in of to a an".split()
+)
+
+
 def _named_targets(query):
     """Identifiers and modules the task names outright, casefolded.
 
@@ -923,7 +929,7 @@ def _named_targets(query):
             exact.add(word.casefold())
         if before in ("in", "from") or after in ("module", "file"):
             modules.add(word.casefold())
-    return exact - labels - {"the", "this", "that"}, modules
+    return exact - labels - _PLAIN_WORDS, modules - _PLAIN_WORDS
 
 
 def ranked_search(kn, args, conn):

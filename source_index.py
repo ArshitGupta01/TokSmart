@@ -44,6 +44,9 @@ def python_imports(body):
     return sorted(modules)
 
 
+CONSTANT_NAME = re.compile(r"_?[A-Z][A-Z0-9_]{2,}")
+
+
 def python_symbols(body):
     """Extract AST symbols for Python code: classes, functions, and class methods with arbitrary nesting."""
     try:
@@ -77,6 +80,17 @@ def python_symbols(body):
                 )
 
     visit(tree.body)
+    # Module constants hold settings, limits and allow-lists that tasks often ask about.
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        else:
+            continue
+        for target in targets:
+            if isinstance(target, ast.Name) and CONSTANT_NAME.fullmatch(target.id):
+                symbols.append((target.id, node.lineno))
     return symbols
 
 

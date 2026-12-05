@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import broker
+import features
 import kn
 
 
@@ -208,6 +209,40 @@ class LeanOutputTests(unittest.TestCase):
             ("handlers.py", "store.py", "imports"),
             {(link["source"], link["target"], link["kind"]) for link in graph["links"]},
         )
+
+    def test_module_constants_can_be_found_and_read(self):
+        (self.root / "origins.py").write_text(
+            'ALLOWED_ORIGINS = {\n    "https://example.test",\n}\n', encoding="utf-8"
+        )
+        kn.sync(self.root, self.db)
+        reply = broker.task_context(
+            kn, {"project": self.project, "task": "allowed origins", "lean": True}, self.db
+        )
+        self.assertIn("origins.py:1-3 ALLOWED_ORIGINS", reply["results"])
+
+    def test_ordinary_words_are_not_taken_for_symbol_names(self):
+        exact, modules = features._named_targets("which function handles the login in the app")
+        self.assertNotIn("handles", exact)
+        self.assertNotIn("the", modules)
+
+    def test_code_graph_resolves_package_and_relative_imports(self):
+        package = self.root / "pkg"
+        package.mkdir()
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "util.py").write_text("def helper():\n    pass\n", encoding="utf-8")
+        (package / "main.py").write_text("from .util import helper\n", encoding="utf-8")
+        (self.root / "app.py").write_text(
+            "import pkg\nfrom pkg.util import helper\n", encoding="utf-8"
+        )
+        kn.sync(self.root, self.db)
+        links = {
+            (link["source"], link["target"])
+            for link in broker.code_graph(kn, self.db, self.project)["links"]
+            if link["kind"] == "imports"
+        }
+        self.assertIn(("pkg/main.py", "pkg/util.py"), links)
+        self.assertIn(("app.py", "pkg/__init__.py"), links)
+        self.assertIn(("app.py", "pkg/util.py"), links)
 
     def test_methods_are_listed_once(self):
         results = self.serve(("get_task_context", self.task()))[0]["results"]

@@ -314,8 +314,8 @@
           </p>
           <div class="scores reveal">
             <div class="score score-hero">
-              <strong>37%</strong>
-              <span>fewer prompt tokens in total: 29,086 instead of 46,446</span>
+              <strong>41%</strong>
+              <span>fewer prompt tokens in total: 27,622 instead of 46,446</span>
             </div>
             <div class="score">
               <strong>15 of 20</strong>
@@ -323,9 +323,9 @@
             </div>
           </div>
           <p class="small">
-            On the 10 newest questions, which were not used to adjust anything, TokSmart used 25%
-            fewer tokens and got 6 right. Missing an answer is the main cost today. One run of a
-            small hand-written set; reproduce it with
+            On the 10 newest questions, first run without any tuning (25% fewer, 6 right) and since
+            followed by an indexing fix, TokSmart used 31% fewer tokens and got 6 right. Missing an
+            answer is the main cost today. One run of a small hand-written set; reproduce it with
             <code>python benchmark/ollama_check.py --browser</code>.
           </p>
           <div class="results reveal">
@@ -345,25 +345,25 @@
                 <tr>
                   <th scope="row">token_budget.py</th>
                   <td><i class="bar-whole" style="--share: 0.301"></i><span>1,494</span></td>
-                  <td><i class="bar-brief" style="--share: 0.076"></i><span>377</span></td>
+                  <td><i class="bar-brief" style="--share: 0.072"></i><span>359</span></td>
                   <td class="ok">Right</td>
                 </tr>
                 <tr>
                   <th scope="row">migration.py</th>
-                  <td><i class="bar-whole" style="--share: 0.255"></i><span>1,270</span></td>
-                  <td><i class="bar-brief" style="--share: 0.453"></i><span>2,251</span></td>
+                  <td><i class="bar-whole" style="--share: 0.256"></i><span>1,270</span></td>
+                  <td><i class="bar-brief" style="--share: 0.453"></i><span>2,249</span></td>
                   <td class="ok">Right</td>
                 </tr>
                 <tr>
                   <th scope="row">data_ops.py</th>
                   <td><i class="bar-whole" style="--share: 0.097"></i><span>484</span></td>
-                  <td><i class="bar-brief" style="--share: 0.142"></i><span>704</span></td>
+                  <td><i class="bar-brief" style="--share: 0.148"></i><span>737</span></td>
                   <td class="ok">Right</td>
                 </tr>
                 <tr>
                   <th scope="row">onboarding.py</th>
                   <td><i class="bar-whole" style="--share: 0.612"></i><span>3,040</span></td>
-                  <td><i class="bar-brief" style="--share: 0.168"></i><span>837</span></td>
+                  <td><i class="bar-brief" style="--share: 0.169"></i><span>837</span></td>
                   <td class="ok">Right</td>
                 </tr>
                 <tr>
@@ -374,7 +374,7 @@
                 </tr>
                 <tr>
                   <th scope="row">lean.py</th>
-                  <td><i class="bar-whole" style="--share: 0.609"></i><span>3,029</span></td>
+                  <td><i class="bar-whole" style="--share: 0.61"></i><span>3,029</span></td>
                   <td><i class="bar-brief" style="--share: 0.074"></i><span>367</span></td>
                   <td class="ok">Right</td>
                 </tr>
@@ -393,37 +393,37 @@
                 <tr>
                   <th scope="row">token_budget.py</th>
                   <td><i class="bar-whole" style="--share: 0.3"></i><span>1,491</span></td>
-                  <td><i class="bar-brief" style="--share: 0.238"></i><span>1,183</span></td>
+                  <td><i class="bar-brief" style="--share: 0.23"></i><span>1,144</span></td>
                   <td class="ok">Right</td>
                 </tr>
                 <tr>
                   <th scope="row">dashboard.py</th>
-                  <td><i class="bar-whole" style="--share: 0.877"></i><span>4,360</span></td>
-                  <td><i class="bar-brief" style="--share: 0.354"></i><span>1,759</span></td>
+                  <td><i class="bar-whole" style="--share: 0.878"></i><span>4,360</span></td>
+                  <td><i class="bar-brief" style="--share: 0.352"></i><span>1,746</span></td>
                   <td class="miss">Wrong</td>
                 </tr>
                 <tr>
                   <th scope="row">diagnostics.py</th>
                   <td><i class="bar-whole" style="--share: 0.194"></i><span>963</span></td>
-                  <td><i class="bar-brief" style="--share: 0.341"></i><span>1,694</span></td>
+                  <td><i class="bar-brief" style="--share: 0.082"></i><span>406</span></td>
                   <td class="miss">Wrong</td>
                 </tr>
                 <tr>
                   <th scope="row">dashboard.py</th>
-                  <td><i class="bar-whole" style="--share: 0.877"></i><span>4,359</span></td>
+                  <td><i class="bar-whole" style="--share: 0.878"></i><span>4,359</span></td>
                   <td><i class="bar-brief" style="--share: 0.165"></i><span>819</span></td>
                   <td class="ok">Right</td>
                 </tr>
                 <tr>
                   <th scope="row">dashboard.py</th>
-                  <td><i class="bar-whole" style="--share: 0.876"></i><span>4,356</span></td>
+                  <td><i class="bar-whole" style="--share: 0.877"></i><span>4,356</span></td>
                   <td><i class="bar-brief" style="--share: 0.257"></i><span>1,278</span></td>
                   <td class="ok">Right</td>
                 </tr>
                 <tr>
                   <th scope="row">diagnostics.py</th>
                   <td><i class="bar-whole" style="--share: 0.193"></i><span>957</span></td>
-                  <td><i class="bar-brief" style="--share: 0.437"></i><span>2,170</span></td>
+                  <td><i class="bar-brief" style="--share: 0.424"></i><span>2,105</span></td>
                   <td class="ok">Right</td>
                 </tr>
                 <tr>
@@ -441,24 +441,24 @@
                 <tr>
                   <th scope="row">app_entry.py</th>
                   <td><i class="bar-whole" style="--share: 0.02"></i><span>100</span></td>
-                  <td><i class="bar-brief" style="--share: 0.192"></i><span>954</span></td>
+                  <td><i class="bar-brief" style="--share: 0.186"></i><span>922</span></td>
                   <td class="miss">Wrong</td>
                 </tr>
                 <tr>
                   <th scope="row">frameworks.py</th>
                   <td><i class="bar-whole" style="--share: 0.458"></i><span>2,277</span></td>
-                  <td><i class="bar-brief" style="--share: 1"></i><span>4,971</span></td>
+                  <td><i class="bar-brief" style="--share: 1"></i><span>4,967</span></td>
                   <td class="ok">Right</td>
                 </tr>
                 <tr>
                   <th scope="row">onboarding.py</th>
                   <td><i class="bar-whole" style="--share: 0.612"></i><span>3,040</span></td>
-                  <td><i class="bar-brief" style="--share: 0.118"></i><span>589</span></td>
+                  <td><i class="bar-brief" style="--share: 0.111"></i><span>553</span></td>
                   <td class="miss">Wrong</td>
                 </tr>
                 <tr>
                   <th scope="row">dashboard.py</th>
-                  <td><i class="bar-whole" style="--share: 0.876"></i><span>4,354</span></td>
+                  <td><i class="bar-whole" style="--share: 0.877"></i><span>4,354</span></td>
                   <td><i class="bar-brief" style="--share: 0.242"></i><span>1,201</span></td>
                   <td class="miss">Wrong</td>
                 </tr>

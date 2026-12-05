@@ -565,7 +565,7 @@
       const active = button.dataset.graphMode === (map ? 'map' : 'knowledge');
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
-      if (button.dataset.graphMode === 'map') button.disabled = !id;
+      if (button.dataset.graphMode === 'map') button.disabled = !id && project.options.length < 2;
     });
     if (!map) return;
     resize();
@@ -575,6 +575,12 @@
   document.querySelectorAll('[data-graph-mode]').forEach((button) => {
     button.onclick = () => {
       wanted = button.dataset.graphMode;
+      // With several repositories none is preselected; open the first one.
+      if (wanted === 'map' && !project.value && project.options.length > 1) {
+        project.value = project.options[1].value;
+        project.dispatchEvent(new Event('change'));
+        return;
+      }
       show();
     };
   });
@@ -595,6 +601,22 @@
   // The dashboard rewrites this label whenever the chosen repository changes.
   new MutationObserver(show).observe($('#scope-label'), { childList: true });
   project.addEventListener('change', show);
+  // Refresh rereads the index, so the map has to be rebuilt too.
+  $('#refresh').addEventListener('click', () => {
+    loaded = '';
+    show();
+  });
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== '/' || root.hidden) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      $('#map-filter').focus();
+    },
+    true
+  );
   document.addEventListener('visibilitychange', wake);
   document.documentElement.addEventListener('toksmart-themechange', wake);
   show();

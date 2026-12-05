@@ -129,12 +129,12 @@ Each question about this repository was answered by `qwen3.5:4b` in Ollama twice
 
 | Questions | Whole file | TokSmart | Correct, whole file | Correct, TokSmart |
 | --- | --- | --- | --- | --- |
-| 6 original | 12,581 | 5,967 (53% fewer) | 6/6 | 6/6 |
-| 4 follow-up | 10,696 | 5,689 (47% fewer) | 4/4 | 3/4 |
-| 10 newest | 23,169 | 17,430 (25% fewer) | 10/10 | 6/10 |
-| **All 20** | **46,446** | **29,086 (37% fewer)** | **20/20** | **15/20** |
+| 6 original | 12,581 | 5,980 (52% fewer) | 6/6 | 6/6 |
+| 4 follow-up | 10,696 | 5,637 (47% fewer) | 4/4 | 3/4 |
+| 10 newest | 23,169 | 16,005 (31% fewer) | 10/10 | 6/10 |
+| **All 20** | **46,446** | **27,622 (41% fewer)** | **20/20** | **15/20** |
 
-TokSmart saved tokens but answered fewer questions correctly. The first six questions guided ranking changes, so the newest ten are the fairest measure. The misses were mostly details held in top-level statements or constants, short files, and tasks whose wording did not match a symbol name. Short files can cost less to read whole. This is one run of a small hand-written set.
+TokSmart saved tokens but answered fewer questions correctly. The first six questions guided ranking changes. The newest ten were first run without any tuning (25% fewer tokens, 6/10 correct); module constants were indexed afterwards. The remaining misses are details in top-level statements or constructors, short files, and tasks worded differently from any name in the code. Short files can cost less to read whole. This is one run of a small hand-written set.
 
 ```sh
 python benchmark/ollama_check.py --model qwen3.5:4b --browser

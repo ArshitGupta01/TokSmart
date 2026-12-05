@@ -547,8 +547,17 @@ def symbol_ends(kn, conn, project, wanted):
         if path.endswith(".py"):
             try:
                 for node in ast.walk(ast.parse(text)):
-                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                        extents[node.lineno] = node.end_lineno
+                    if isinstance(
+                        node,
+                        (
+                            ast.FunctionDef,
+                            ast.AsyncFunctionDef,
+                            ast.ClassDef,
+                            ast.Assign,
+                            ast.AnnAssign,
+                        ),
+                    ):
+                        extents.setdefault(node.lineno, node.end_lineno)
             except (SyntaxError, ValueError):
                 pass
         starts = [
@@ -604,12 +613,27 @@ def code_graph(kn, conn, project, limit=500):
             files[r["path"]]["symbols"].append([r["name"], r["line"]])
             defined.setdefault(r["name"], set()).add(r["path"])
     links = {}
-    names = set(files)
+    # Only files whose own or package name ends the import can be its target.
+    by_name = {}
+    for path in files:
+        pure = posixpath.splitext(path)[0]
+        parts = pure.split("/")
+        keys = {parts[-1], posixpath.basename(path)}
+        if parts[-1] in ("__init__", "index", "index.d") and len(parts) > 1:
+            keys.add(parts[-2])
+        for key in keys:
+            by_name.setdefault(key, set()).add(path)
     resolved = {}
     for r in conn.execute("SELECT source, target FROM imports WHERE project_id=?", (project,)):
         key = (r["source"], r["target"])
         if key not in resolved:
-            resolved[key] = _resolve_import_target(r["source"], r["target"], names)
+            target = r["target"].strip().replace("\\", "/").rstrip("/")
+            tail = target.split("/")[-1]
+            wanted = {tail, tail.split(".")[-1], posixpath.splitext(tail)[0]}
+            if not tail.strip("."):
+                wanted.add(posixpath.basename(posixpath.dirname(r["source"])))
+            candidates = set().union(*(by_name.get(name, set()) for name in wanted))
+            resolved[key] = _resolve_import_target(r["source"], r["target"], candidates)
         if resolved[key] and r["source"] in files:
             links[(r["source"], resolved[key], "imports")] = 1
     for r in conn.execute(

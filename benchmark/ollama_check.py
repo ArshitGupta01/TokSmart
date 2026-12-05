@@ -152,7 +152,7 @@ def pick_spans(question, lines):
 
     spans = []
     for line in lines:
-        match = re.match(r"^(.+?):(\d+)-(\d+) (\S+)", line)
+        match = re.match(r"^(.+?):(\d+)(?:-(\d+))? (\S+)$", line)
         if match and not features._is_test_path(match[1]):
             spans.append(match)
     asked = question.casefold()
@@ -161,7 +161,7 @@ def pick_spans(question, lines):
         for m in spans
         if re.search(rf"\b{re.escape(m[4].rsplit('.', 1)[-1].casefold())}\b", asked)
     ]
-    return [(m[1], int(m[2]), min(int(m[3]), int(m[2]) + 79)) for m in named or spans[:2]]
+    return [(m[1], int(m[2]), min(int(m[3] or m[2]), int(m[2]) + 79)) for m in named or spans[:2]]
 
 
 def graph_context(source, question, reads=3):

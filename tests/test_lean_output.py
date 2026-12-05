@@ -78,8 +78,8 @@ class LeanOutputTests(unittest.TestCase):
         small = broker.task_context(kn, self.task(budget=600, lean=True), self.db)
         self.assertLess(len(encoded(small)), len(encoded(full)) / 3)
         self.assertLessEqual(kn.estimate(encoded(small)), 600)
-        self.assertIn("store.py:1 SessionStore", small["results"])
-        self.assertTrue(set(small) <= {"results", "imports", "frameworks", "truncated"})
+        self.assertIn("store.py:1-4 SessionStore", small["results"])
+        self.assertTrue(set(small) <= {"results", "callers", "imports", "frameworks", "truncated"})
 
     def test_tight_budget_fits_more_results_when_compact(self):
         methods = [f"    def expire_session_{n}(self): pass" for n in range(12)]
@@ -130,8 +130,9 @@ class LeanOutputTests(unittest.TestCase):
             ("get_task_context", {"project": self.project, "task": "logout handlers"}),
             self.local("checkpoint"),
         )
-        self.assertIn("handlers.py -> store.py", first["imports"])
+        self.assertIn("handlers.py imports store", first["results"])
         self.assertNotIn("imports", second)
+        self.assertNotIn("frameworks", second)
         rows = self.db.execute(
             "SELECT count(*) FROM context_session_items WHERE item_key NOT LIKE 'meta:%'"
         ).fetchone()[0]
@@ -168,9 +169,50 @@ class LeanOutputTests(unittest.TestCase):
         self.assertNotIn("hunter2", encoded(source))
         self.assertIn("store.py:1 SessionStore", search["results"])
 
+    def test_brief_gives_line_ranges_and_one_step_of_callers(self):
+        reply = broker.task_context(
+            kn, {"project": self.project, "task": "expire_session", "lean": True}, self.db
+        )
+        self.assertEqual(reply["results"][0], "store.py:2-4 SessionStore.expire_session")
+        self.assertTrue(
+            any("handlers.py" in line for line in reply.get("callers", []) + reply["results"])
+        )
+
+    def test_a_named_function_outranks_files_matching_its_parts(self):
+        (self.root / "tests").mkdir()
+        noise = "".join(f"def test_connection_{n}():\n    pass\n" for n in range(20))
+        (self.root / "tests" / "test_connection.py").write_text(noise, encoding="utf-8")
+        (self.root / "setup_check.py").write_text(
+            "def connection_test():\n    return 20\n", encoding="utf-8"
+        )
+        kn.sync(self.root, self.db)
+        reply = broker.task_context(
+            kn,
+            {"project": self.project, "task": "What does connection_test return?", "lean": True},
+            self.db,
+        )
+        self.assertEqual(reply["results"][0], "setup_check.py:1-2 connection_test")
+        self.assertLessEqual(len(reply["results"]), 6)
+
+    def test_preview_reports_savings_and_leaves_no_trace(self):
+        before = self.db.total_changes
+        preview = broker.preview_context(kn, self.db, self.project, "expire_session")
+        self.assertEqual(self.db.total_changes, before)
+        self.assertGreater(preview["file_tokens"], 0)
+        self.assertEqual(preview["spans"][0], {"path": "store.py", "start": 2, "end": 4})
+
+    def test_code_graph_links_files_by_imports(self):
+        graph = broker.code_graph(kn, self.db, self.project)
+        self.assertEqual({f["path"] for f in graph["files"]}, {"handlers.py", "store.py"})
+        self.assertIn(
+            ("handlers.py", "store.py", "imports"),
+            {(link["source"], link["target"], link["kind"]) for link in graph["links"]},
+        )
+
     def test_methods_are_listed_once(self):
         results = self.serve(("get_task_context", self.task()))[0]["results"]
-        self.assertIn("store.py:2 SessionStore.expire_session", results)
+        self.assertIn("store.py:2-4 SessionStore.expire_session", results)
+        self.assertNotIn("store.py:2-4 expire_session", results)
         self.assertNotIn("store.py:2 expire_session", results)
 
     def test_impact_lists_production_callers_before_tests(self):

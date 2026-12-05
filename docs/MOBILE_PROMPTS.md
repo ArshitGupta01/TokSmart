@@ -31,9 +31,9 @@ are not silently replaced with shorter benchmark-only variants.
   import/export and local browser history.
 - `web/prompt-metrics.js`: validates imported runs and calculates matched-trial
   comparisons from stored raw data. It never supplies demonstration measurements.
-- `web/route.js`: phones and iPads that open a desktop page are sent to the phone
-  page. `?desktop=1` keeps the desktop site for that browser tab. The phone
-  page's Help tab holds the only link to desktop setup.
+- `web/route.js`: phones and iPads that open a desktop page are always sent to
+  the phone page. It also clears `#section` from desktop addresses so a page
+  opens at the top.
 
 Use: choose Lite, Pro or Coding, tap Copy prompt, paste it into an AI assistant,
 then send the task. Coding users attach relevant files and describe their stack

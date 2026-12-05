@@ -422,27 +422,24 @@ for (const device of [
   });
 }
 
-function route({ userAgent = '', platform = '', maxTouchPoints = 0, search = '', saved } = {}) {
+function route({ userAgent = '', platform = '', maxTouchPoints = 0, search = '', hash = '' } = {}) {
   const redirects = [];
-  const store = saved || new Map();
+  const replaced = [];
+  const history = { replaceState: (_state, _title, url) => replaced.push(url) };
   vm.runInNewContext(readFileSync(join(__dirname, '../web/route.js'), 'utf8'), {
     window: {
-      location: { search, replace: (url) => redirects.push(url) },
-      sessionStorage: {
-        getItem: (key) => store.get(key) || null,
-        setItem: (key, value) => store.set(key, value)
-      }
+      location: { pathname: '/', search, hash, replace: (url) => redirects.push(url) },
+      history
     },
-    navigator: { userAgent, platform, maxTouchPoints },
-    URLSearchParams
+    navigator: { userAgent, platform, maxTouchPoints }
   });
-  return { redirects, store };
+  return { redirects, replaced, history };
 }
 
-test('phones opening a desktop page are sent to the phone site', () => {
+test('phones always get the phone site, even when the desktop one is requested', () => {
   for (const device of [
     { userAgent: 'iPhone' },
-    { userAgent: 'Linux; Android 14; Mobile' },
+    { userAgent: 'Linux; Android 14; Mobile', search: '?desktop=1' },
     { userAgent: 'Macintosh', platform: 'MacIntel', maxTouchPoints: 5 }
   ]) {
     assert.deepEqual(route(device).redirects, ['/mobile']);
@@ -450,10 +447,11 @@ test('phones opening a desktop page are sent to the phone site', () => {
   assert.deepEqual(route({ userAgent: 'Windows NT 10.0', platform: 'Win32' }).redirects, []);
 });
 
-test('a deliberate desktop request is remembered for the tab', () => {
-  const first = route({ userAgent: 'iPhone', search: '?desktop=1' });
-  assert.deepEqual(first.redirects, []);
-  assert.deepEqual(route({ userAgent: 'iPhone', saved: first.store }).redirects, []);
+test('a section address is cleared so the desktop page opens at the top', () => {
+  const linked = route({ userAgent: 'Windows NT 10.0', hash: '#lens' });
+  assert.deepEqual(linked.replaced, ['/']);
+  assert.equal(linked.history.scrollRestoration, 'manual');
+  assert.deepEqual(route({ userAgent: 'Windows NT 10.0' }).replaced, []);
 });
 
 test('desktop and phone pages share no stylesheet and do not link into each other', () => {

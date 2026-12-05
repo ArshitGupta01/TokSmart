@@ -42,7 +42,7 @@ The MCP server and `context --prompt` send only what changes the assistant's nex
 
 | Reply | Contents |
 | --- | --- |
-| Task context | One line per result (`path:line name`) or lesson, import links, and stale or unverified evidence warnings. Weak code matches are dropped; `mode` sets how many locations can be returned (8, 14 or 30). |
+| Task context | One line per result (`path:start-end name`) or lesson, one step of callers from the call graph, import links, and stale or unverified evidence warnings. Names written out in the task rank first. Weak code matches are dropped; `mode` sets how many locations can be returned (8, 14 or 30). |
 | Repeated context | A count of omitted results and a hint to pass `include_seen`. Import links and framework names are also sent once per session. |
 | Impact | Caller lines grouped by file with production code first, unresolved calls, callee names and a short uncertainty note. |
 | Source range | One `line\|code` text block with the same credential redaction. |

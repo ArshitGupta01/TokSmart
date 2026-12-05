@@ -216,6 +216,30 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(result, 400 if "error" in result else 200)
         if parsed.path == "/api/projects":
             return self._json(read_projects())
+        if parsed.path in ("/api/codegraph", "/api/preview"):
+            params = parse_qs(parsed.query)
+            path = database_path()
+            if not path.is_file():
+                return self._json({"error": "No projects indexed yet."}, 400)
+            conn = sqlite3.connect(
+                f"file:{quote(path.as_posix(), safe='/:')}?mode=ro", uri=True, timeout=2
+            )
+            conn.row_factory = sqlite3.Row
+            try:
+                import broker
+
+                project = kn.resolve_project(params.get("project", [""])[0][:1000], conn)
+                if not project:
+                    return self._json({"error": "Choose a repository."}, 400)
+                if parsed.path == "/api/codegraph":
+                    result = broker.code_graph(kn, conn, project)
+                else:
+                    result = broker.preview_context(
+                        kn, conn, project, params.get("task", [""])[0][:2000]
+                    )
+            finally:
+                conn.close()
+            return self._json(result, 400 if "error" in result else 200)
         if parsed.path == "/api/graph":
             params = parse_qs(parsed.query)
             project = params.get("project", [""])[0][:1000]
@@ -230,6 +254,7 @@ class Handler(BaseHTTPRequestHandler):
             "/app.js",
             "/theme.js",
             "/features-ui.js",
+            "/codemap.js",
             "/styles.css",
             "/logo.svg",
             "/graph3d.js",

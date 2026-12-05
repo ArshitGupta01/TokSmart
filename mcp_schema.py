@@ -374,8 +374,8 @@ TOOLS = [
 # Compact catalog: short descriptions and only the arguments an assistant normally needs.
 _COMPACT = {
     "get_task_context": (
-        "Ranked file:line locations and approved lessons for a task. Results already sent in "
-        "this session are omitted; include_seen=true resends.",
+        "Ranked file:start-end locations, callers and approved lessons for a task; read only "
+        "those lines. Results already sent in this session are omitted; include_seen=true resends.",
         ("project", "task", "mode", "budget", "session_id", "include_seen", "expand_assets"),
     ),
     "inspect_source_range": (

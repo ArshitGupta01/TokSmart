@@ -33,8 +33,10 @@
       }
       status.textContent = 'Copied. Paste into your AI assistant.';
       button.textContent = 'Copied';
+      button.dataset.state = 'copied';
       setTimeout(() => {
         button.textContent = 'Copy';
+        button.dataset.state = '';
       }, 2000);
     } finally {
       button.disabled = false;

@@ -26,18 +26,19 @@
         </a>
         <nav class="bar-nav" aria-label="Primary navigation">
           <a href="#lens">The difference</a>
+          <a href="#dashboard">Dashboard</a>
           <a href="#tools">Tools</a>
+          <a href="#tested">Results</a>
           <a href="#how">How it works</a>
           <a href="#docs">Docs</a>
         </nav>
-        <label class="theme-control">
-          <span class="visually-hidden">Theme</span>
-          <select data-theme-control aria-label="Theme">
-            <option value="system">System theme</option>
-            <option value="light">Light theme</option>
-            <option value="dark">Dark theme</option>
-          </select>
-        </label>
+        <button
+          type="button"
+          data-theme-toggle
+          role="switch"
+          aria-checked="true"
+          aria-label="Dark theme"
+        ></button>
         <a class="pill pill-line" href="/setup">Get started</a>
       </div>
     </header>
@@ -59,10 +60,10 @@
               >Get started<span class="disc" aria-hidden="true">→</span></a
             >
             <a class="pill pill-glass" href="#lens">See it work</a>
-          </div>
-          <div class="command">
-            <code>npx toksmart@latest serve</code>
-            <button type="button" data-copy aria-label="Copy command">Copy</button>
+            <div class="command">
+              <code>npx toksmart@latest serve</code>
+              <button type="button" data-copy aria-label="Copy command">Copy</button>
+            </div>
           </div>
           <p class="copy-hint" role="status">Needs Node.js 18+ and Python 3.11+</p>
         </div>
@@ -122,7 +123,7 @@
       <section id="lens" class="section lens" aria-labelledby="lens-title">
         <div class="wrap lens-grid">
           <div class="lens-copy">
-            <h2 id="lens-title">Four files in. <em>Six locations out.</em></h2>
+            <h2 id="lens-title">Four files in. <em>Two locations out.</em></h2>
             <p>
               Ask “Find how SessionStore expires sessions” and watch what survives. This is a real
               reply from the four-file example in the repository.
@@ -134,12 +135,12 @@
               </div>
               <div class="meter-now">
                 <dt>TokSmart reply</dt>
-                <dd id="meter-value" data-from="293" data-to="68">68</dd>
+                <dd id="meter-value" data-from="293" data-to="32">32</dd>
               </div>
             </dl>
             <p class="small">
-              Estimated tokens, characters ÷ 4. Reading <code>store.py</code> afterwards adds about
-              64. Your results depend on your task.
+              Estimated tokens, characters ÷ 4. Reading the six lines of
+              <code>store.py</code> afterwards adds about 64. Your results depend on your task.
             </p>
             <button type="button" class="pill pill-line" id="replay">Run it again</button>
           </div>
@@ -151,19 +152,19 @@
               <ol class="listing">
                 <li class="sent" data-line="1">class SessionStore:</li>
                 <li class="sent" data-line="2">    def __init__(self, sessions):</li>
-                <li data-line="3">        self.sessions = sessions</li>
+                <li class="sent" data-line="3">        self.sessions = sessions</li>
                 <li class="sent" data-line="5">    def get(self, token):</li>
-                <li data-line="6">        return self.sessions.get(token)</li>
+                <li class="sent" data-line="6">        return self.sessions.get(token)</li>
               </ol>
               <p class="file-name">test_sessions.py</p>
               <!-- prettier-ignore -->
               <ol class="listing">
                 <li data-line="1">import unittest</li>
                 <li data-line="3">from handlers import primary, secondary</li>
-                <li class="sent" data-line="4">from store import SessionStore</li>
-                <li class="sent" data-line="7">class SessionTests(unittest.TestCase):</li>
-                <li class="sent" data-line="8">    def test_known_and_unknown(self):</li>
-                <li data-line="9">        store = SessionStore({"abc": {"user": "Ada"}})</li>
+                <li data-line="4">from store import SessionStore</li>
+                <li data-line="7">class SessionTests(unittest.TestCase):</li>
+                <li data-line="8">    def test_known_and_unknown(self):</li>
+                <li class="sent" data-line="9">        store = SessionStore({"abc": {"user": "Ada"}})</li>
               </ol>
               <p class="file-name">handlers.py</p>
               <!-- prettier-ignore -->
@@ -175,13 +176,75 @@
             <div class="sheet-reply">
               <p class="file-name">What the assistant receives</p>
               <pre>
-"store.py:1 SessionStore"
-"store.py:2 SessionStore.__init__"
-"store.py:5 SessionStore.get"
-"test_sessions.py:7 SessionTests"
-"test_sessions.py:8 SessionTests.test_known_and_unknown"
-"test_sessions.py imports store"</pre
+"results": ["store.py:1-6 SessionStore"]
+"callers": ["test_sessions.py:9 SessionTests.test_known_and_unknown
+             -> SessionStore"]</pre
               >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="dashboard" class="section" aria-labelledby="dashboard-title">
+        <div class="wrap">
+          <h2 id="dashboard-title">See the work <em>before you do it.</em></h2>
+          <p class="section-lead">
+            The dashboard runs on your computer. These screens show it on the sample repository.
+          </p>
+          <div class="showcase reveal">
+            <fieldset class="shot-tabs">
+              <legend class="visually-hidden">Dashboard view</legend>
+              <label>
+                <input class="visually-hidden" type="radio" name="shot" id="shot-graph" checked />
+                Code map
+              </label>
+              <label>
+                <input class="visually-hidden" type="radio" name="shot" id="shot-search" />
+                Code search
+              </label>
+              <label>
+                <input class="visually-hidden" type="radio" name="shot" id="shot-memory" />
+                Memory review
+              </label>
+            </fieldset>
+            <div class="shots">
+              <a class="shot shot-graph" href="dashboard-graph.webp" target="_blank" rel="noopener">
+                <img
+                  src="dashboard-graph.webp"
+                  width="1600"
+                  height="976"
+                  loading="lazy"
+                  alt="Code map of the TokSmart repository with the files for a task lit up and a panel showing the reading it saves."
+                />
+              </a>
+              <a
+                class="shot shot-search"
+                href="dashboard-search.webp"
+                target="_blank"
+                rel="noopener"
+              >
+                <img
+                  src="dashboard-search.webp"
+                  width="1600"
+                  height="976"
+                  loading="lazy"
+                  alt="Code search for session listing symbols with their file and line."
+                />
+              </a>
+              <a
+                class="shot shot-memory"
+                href="dashboard-memory.webp"
+                target="_blank"
+                rel="noopener"
+              >
+                <img
+                  src="dashboard-memory.webp"
+                  width="1600"
+                  height="976"
+                  loading="lazy"
+                  alt="Memory review showing a pending lesson with approve, reject and edit buttons."
+                />
+              </a>
             </div>
           </div>
         </div>
@@ -219,8 +282,8 @@
             </article>
             <article class="tile reveal">
               <div class="tile-art repeat" aria-hidden="true">
-                <span><b>First ask</b> 6 results</span>
-                <span><b>Same ask again</b> 0 results, 6 already sent</span>
+                <span><b>First ask</b> 1 location, 1 caller</span>
+                <span><b>Same ask again</b> nothing resent</span>
               </div>
               <h3>Never pay for it twice</h3>
               <p>Unchanged results are left out for the rest of the session.</p>
@@ -238,6 +301,169 @@
                 reuse.
               </p>
             </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="tested" class="section" aria-labelledby="tested-title">
+        <div class="wrap">
+          <h2 id="tested-title">Tested on a model <em>running on a laptop.</em></h2>
+          <p class="section-lead">
+            20 questions about TokSmart’s own code, answered by qwen3.5:4b in Ollama: once with the
+            whole file that holds the answer, once with the dashboard’s brief and its line ranges.
+          </p>
+          <div class="scores reveal">
+            <div class="score score-hero">
+              <strong>37%</strong>
+              <span>fewer prompt tokens in total: 29,086 instead of 46,446</span>
+            </div>
+            <div class="score">
+              <strong>15 of 20</strong>
+              <span>answered correctly with TokSmart, against 20 of 20 with whole files</span>
+            </div>
+          </div>
+          <p class="small">
+            On the 10 newest questions, which were not used to adjust anything, TokSmart used 25%
+            fewer tokens and got 6 right. Missing an answer is the main cost today. One run of a
+            small hand-written set; reproduce it with
+            <code>python benchmark/ollama_check.py --browser</code>.
+          </p>
+          <div class="results reveal">
+            <table>
+              <caption class="visually-hidden">
+                Prompt tokens per question
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Question about</th>
+                  <th scope="col">Whole file</th>
+                  <th scope="col">TokSmart</th>
+                  <th scope="col">Answer</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">token_budget.py</th>
+                  <td><i class="bar-whole" style="--share: 0.301"></i><span>1,494</span></td>
+                  <td><i class="bar-brief" style="--share: 0.076"></i><span>377</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">migration.py</th>
+                  <td><i class="bar-whole" style="--share: 0.255"></i><span>1,270</span></td>
+                  <td><i class="bar-brief" style="--share: 0.453"></i><span>2,251</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">data_ops.py</th>
+                  <td><i class="bar-whole" style="--share: 0.097"></i><span>484</span></td>
+                  <td><i class="bar-brief" style="--share: 0.142"></i><span>704</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">onboarding.py</th>
+                  <td><i class="bar-whole" style="--share: 0.612"></i><span>3,040</span></td>
+                  <td><i class="bar-brief" style="--share: 0.168"></i><span>837</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">watcher.py</th>
+                  <td><i class="bar-whole" style="--share: 0.657"></i><span>3,264</span></td>
+                  <td><i class="bar-brief" style="--share: 0.288"></i><span>1,431</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">lean.py</th>
+                  <td><i class="bar-whole" style="--share: 0.609"></i><span>3,029</span></td>
+                  <td><i class="bar-brief" style="--share: 0.074"></i><span>367</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">learning.py</th>
+                  <td><i class="bar-whole" style="--share: 0.098"></i><span>487</span></td>
+                  <td><i class="bar-brief" style="--share: 0.161"></i><span>800</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">dashboard.py</th>
+                  <td><i class="bar-whole" style="--share: 0.877"></i><span>4,358</span></td>
+                  <td><i class="bar-brief" style="--share: 0.392"></i><span>1,947</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">token_budget.py</th>
+                  <td><i class="bar-whole" style="--share: 0.3"></i><span>1,491</span></td>
+                  <td><i class="bar-brief" style="--share: 0.238"></i><span>1,183</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">dashboard.py</th>
+                  <td><i class="bar-whole" style="--share: 0.877"></i><span>4,360</span></td>
+                  <td><i class="bar-brief" style="--share: 0.354"></i><span>1,759</span></td>
+                  <td class="miss">Wrong</td>
+                </tr>
+                <tr>
+                  <th scope="row">diagnostics.py</th>
+                  <td><i class="bar-whole" style="--share: 0.194"></i><span>963</span></td>
+                  <td><i class="bar-brief" style="--share: 0.341"></i><span>1,694</span></td>
+                  <td class="miss">Wrong</td>
+                </tr>
+                <tr>
+                  <th scope="row">dashboard.py</th>
+                  <td><i class="bar-whole" style="--share: 0.877"></i><span>4,359</span></td>
+                  <td><i class="bar-brief" style="--share: 0.165"></i><span>819</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">dashboard.py</th>
+                  <td><i class="bar-whole" style="--share: 0.876"></i><span>4,356</span></td>
+                  <td><i class="bar-brief" style="--share: 0.257"></i><span>1,278</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">diagnostics.py</th>
+                  <td><i class="bar-whole" style="--share: 0.193"></i><span>957</span></td>
+                  <td><i class="bar-brief" style="--share: 0.437"></i><span>2,170</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">retrieval_eval.py</th>
+                  <td><i class="bar-whole" style="--share: 0.278"></i><span>1,380</span></td>
+                  <td><i class="bar-brief" style="--share: 0.369"></i><span>1,832</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">retrieval_eval.py</th>
+                  <td><i class="bar-whole" style="--share: 0.278"></i><span>1,383</span></td>
+                  <td><i class="bar-brief" style="--share: 0.387"></i><span>1,922</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">app_entry.py</th>
+                  <td><i class="bar-whole" style="--share: 0.02"></i><span>100</span></td>
+                  <td><i class="bar-brief" style="--share: 0.192"></i><span>954</span></td>
+                  <td class="miss">Wrong</td>
+                </tr>
+                <tr>
+                  <th scope="row">frameworks.py</th>
+                  <td><i class="bar-whole" style="--share: 0.458"></i><span>2,277</span></td>
+                  <td><i class="bar-brief" style="--share: 1"></i><span>4,971</span></td>
+                  <td class="ok">Right</td>
+                </tr>
+                <tr>
+                  <th scope="row">onboarding.py</th>
+                  <td><i class="bar-whole" style="--share: 0.612"></i><span>3,040</span></td>
+                  <td><i class="bar-brief" style="--share: 0.118"></i><span>589</span></td>
+                  <td class="miss">Wrong</td>
+                </tr>
+                <tr>
+                  <th scope="row">dashboard.py</th>
+                  <td><i class="bar-whole" style="--share: 0.876"></i><span>4,354</span></td>
+                  <td><i class="bar-brief" style="--share: 0.242"></i><span>1,201</span></td>
+                  <td class="miss">Wrong</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>

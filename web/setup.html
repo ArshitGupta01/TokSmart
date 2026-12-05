@@ -23,14 +23,13 @@
         <a href="/setup" aria-current="page">Set up</a>
         <a href="https://github.com/ArshitGupta01/TokSmart">GitHub</a>
       </nav>
-      <label class="theme-control">
-        <span class="visually-hidden">Theme</span>
-        <select data-theme-control aria-label="Theme">
-          <option value="system">System theme</option>
-          <option value="light">Light theme</option>
-          <option value="dark">Dark theme</option>
-        </select>
-      </label>
+      <button
+        type="button"
+        data-theme-toggle
+        role="switch"
+        aria-checked="true"
+        aria-label="Dark theme"
+      ></button>
     </header>
 
     <main class="setup">
@@ -148,7 +147,7 @@
 
     <footer class="site-footer wrap">
       <span>Your repository stays on this computer.</span>
-      <a href="/#docs">All commands</a>
+      <a href="https://github.com/ArshitGupta01/TokSmart/blob/main/docs/CLI.md">All commands</a>
       <a href="https://github.com/ArshitGupta01/TokSmart">GitHub</a>
     </footer>
   </body>

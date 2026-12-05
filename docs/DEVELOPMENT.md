@@ -14,7 +14,7 @@ The optional Windows executable bundles Python and needs no separately installed
 | `features.py`, `learning.py` | Search, proposed memories, explicit review, freshness and measurement records |
 | `watcher.py` | One background synchronization worker per selected store |
 | `dashboard.py` | Loopback-only HTTP server and guarded review endpoint |
-| `app.js`, `features-ui.js`, `graph3d.js` | Graph explorer, knowledge workspace and optional 3D renderer |
+| `app.js`, `features-ui.js`, `graph3d.js`, `codemap.js` | Graph explorer, knowledge workspace and optional 3D renderer |
 | `onboarding.py`, `diagnostics.py` | Client setup, configuration backups and doctor checks |
 | `data_ops.py`, `migration.py` | Verified SQLite copies and explicit legacy migration |
 | `install.ps1`, `manage_install.ps1`, `dispatch.ps1` | Verified download, managed application versions and stable CLI launcher |
@@ -26,7 +26,7 @@ The optional Windows executable bundles Python and needs no separately installed
 ```powershell
 python -m pip install -r requirements-dev.txt
 python -m black .
-npx --yes prettier@3.4.2 --write app.js features-ui.js graph3d.js index.html styles.css web/index.html web/home.css web/home.js web/setup.html web/site.css web/site.js web/route.js web/theme.js web/mobile.html web/mobile.css web/mobile.js tests/first_run.test.cjs tests/mobile.test.cjs tests/workspace.test.cjs
+npx --yes prettier@3.4.2 --write app.js features-ui.js graph3d.js codemap.js index.html styles.css web/index.html web/home.css web/home.js web/setup.html web/site.css web/site.js web/route.js web/theme.js web/mobile.html web/mobile.css web/mobile.js tests/first_run.test.cjs tests/mobile.test.cjs tests/workspace.test.cjs
 ```
 
 Black and Prettier are development tools, not runtime dependencies. Configuration lives in `pyproject.toml` and `.prettierrc.json`. Vendor libraries and generated builds are excluded. CI checks formatting; avoid unrelated edits to bundled third-party code.

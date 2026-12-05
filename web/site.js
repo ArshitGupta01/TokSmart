@@ -5,8 +5,13 @@
     const button = event.target.closest('[data-copy]');
     if (!button) return;
     const command = button.parentElement.querySelector('code');
-    let hint = button.parentElement.nextElementSibling;
-    while (hint && !hint.classList.contains('copy-hint')) hint = hint.nextElementSibling;
+    // The hint follows the command box, or the row that holds it.
+    const hintAfter = (node) => {
+      while ((node = node.nextElementSibling))
+        if (node.classList.contains('copy-hint')) return node;
+      return null;
+    };
+    const hint = hintAfter(button.parentElement) || hintAfter(button.parentElement.parentElement);
     try {
       await navigator.clipboard.writeText(command.textContent.trim());
     } catch {

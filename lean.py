@@ -36,7 +36,8 @@ def line(item: dict) -> str:
     """One search result as a single string."""
     kind = item.get("type")
     if kind == "symbol":
-        return f"{item.get('path')}:{item.get('line')} {item.get('name')}"
+        span = f"-{item['end']}" if item.get("end") else ""
+        return f"{item.get('path')}:{item.get('line')}{span} {item.get('name')}"
     if kind == "file":
         return str(item.get("path"))
     if kind == "import":
@@ -79,6 +80,8 @@ def task_context(response: dict) -> dict:
     for key in ("truncated", "tokenizer_fallback"):
         if response.get(key):
             out[key] = response[key]
+    if response.get("callers"):
+        out["callers"] = response["callers"]
     if response.get("graph_edges"):
         out["imports"] = [f"{e['source']} -> {e['target']}" for e in response["graph_edges"]]
     if response.get("reusable_frameworks"):

@@ -168,6 +168,7 @@ def smoke(package):
             for asset in (
                 "theme.js",
                 "graph3d.js",
+                "codemap.js",
                 "vendor/three.module.js",
                 "vendor/three.core.js",
                 "vendor/OrbitControls.js",

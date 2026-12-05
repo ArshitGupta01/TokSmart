@@ -1,6 +1,7 @@
 """Task-aware, project-scoped metadata retrieval with optional session deduplication."""
 
 from __future__ import annotations
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -372,19 +373,20 @@ def _carry_internal_writes(conn, before):
     for key, value in list(_SEARCH_CACHE.items()):
         if key[0] is conn and key[3] == before:
             del _SEARCH_CACHE[key]
-            _SEARCH_CACHE[(conn, key[1], key[2], after)] = value
+            _SEARCH_CACHE[(conn, key[1], key[2], after, key[4])] = value
 
 
-def _search(kn, project, task, conn):
+def _search(kn, project, task, conn, named=False):
     # Conservative invalidation: includes own writes and commits by other connections.
     revision = _revision(conn)
-    key = (conn, project, task, revision)
+    key = (conn, project, task, revision, named)
     now = time.monotonic()
     cached = _SEARCH_CACHE.get(key)
     if cached and now - cached[0] < 30:
         _SEARCH_CACHE.move_to_end(key)
         return cached[1]
-    result = features.ranked_search(kn, {"project": project, "query": task, "limit": 100}, conn)
+    query = {"project": project, "query": task, "limit": 100, "named_boost": named}
+    result = features.ranked_search(kn, query, conn)
     if "error" not in result:
         _SEARCH_CACHE[key] = (now, result)
         while len(_SEARCH_CACHE) > 16:
@@ -397,6 +399,8 @@ MODES = {"compact": 250, "balanced": 600, "deep": 1200}
 RESULT_CAPS = {"compact": 8, "balanced": 14, "deep": 30}
 # Compact replies drop code matches scoring below this share of the best code match.
 RELEVANCE_FLOOR = 0.25
+# How many other matches accompany symbols the task names outright.
+NAMED_COMPANIONS = 4
 SESSION_ITEM_DAYS = 30
 
 
@@ -412,12 +416,19 @@ def _focused(results):
         for r in results
         if r.get("type") != "symbol" or (r["path"], r["line"], r["name"]) not in qualified
     ]
-    best = max((r.get("score", 0) for r in results if r.get("type") != "asset"), default=0)
-    return [
-        r
-        for r in results
-        if r.get("type") == "asset" or r.get("score", 0) >= best * RELEVANCE_FLOOR
-    ]
+    # The bonus for a named symbol must not hide what the rest of the task describes.
+    others = [r for r in results if r.get("type") != "asset" and not r.get("named")]
+    best = max((r.get("score", 0) for r in others), default=0)
+    named = any(r.get("named") for r in results)
+    room = NAMED_COMPANIONS if named else len(results)
+    kept = []
+    for r in results:
+        if r.get("type") == "asset" or r.get("named"):
+            kept.append(r)
+        elif room and r.get("score", 0) >= best * RELEVANCE_FLOOR:
+            kept.append(r)
+            room -= 1
+    return kept
 
 
 def prune_session_items(conn, days=SESSION_ITEM_DAYS):
@@ -507,6 +518,184 @@ def utility_per_token(
 ) -> float:
     tokens = max(1, int(estimated_tokens))
     return round((float(relevance) * float(freshness) * float(verification)) / tokens, 6)
+
+
+def symbol_ends(kn, conn, project, wanted):
+    """Last line of each wanted (path, start) symbol, so only those lines need reading.
+
+    Python uses the parser's own extents. Other files end where the next symbol starts.
+    Files that changed since indexing are left without a range.
+    """
+    root = conn.execute("SELECT root FROM projects WHERE id=?", (project,)).fetchone()
+    if not root:
+        return {}
+    ends = {}
+    for path in {path for path, _ in wanted}:
+        row = conn.execute(
+            "SELECT digest FROM files WHERE project_id=? AND path=?", (project, path)
+        ).fetchone()
+        if not row:
+            continue
+        try:
+            raw = kn.read_project_file(Path(root["root"]), path)
+        except OSError:
+            continue
+        if hashlib.sha256(raw).hexdigest() != row["digest"]:
+            continue
+        text = raw.decode("utf-8", errors="replace")
+        extents = {}
+        if path.endswith(".py"):
+            try:
+                for node in ast.walk(ast.parse(text)):
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        extents[node.lineno] = node.end_lineno
+            except (SyntaxError, ValueError):
+                pass
+        starts = [
+            r["line"]
+            for r in conn.execute(
+                "SELECT DISTINCT line FROM symbols WHERE project_id=? AND path=? ORDER BY line",
+                (project, path),
+            )
+        ]
+        total = len(text.splitlines())
+        for start in (line for p, line in wanted if p == path):
+            end = extents.get(start)
+            if end is None and not path.endswith(".py"):
+                later = [line for line in starts if line > start]
+                end = later[0] - 1 if later else min(total, start + 79)
+            if end and end > start:
+                ends[(path, start)] = end
+    return ends
+
+
+def caller_lines(conn, project, symbols, limit=4):
+    """One graph hop: call sites of the returned symbols, production code first."""
+    found = []
+    for path, name in symbols:
+        short = name.rsplit(".", 1)[-1]
+        rows = conn.execute(
+            "SELECT caller_path, caller_symbol, line, confidence FROM symbol_calls "
+            "WHERE project_id=? AND (resolved_callee=? OR (callee_name=? AND confidence='exact')) "
+            "AND caller_path!=? ORDER BY caller_path, line LIMIT 40",
+            (project, name, short, path),
+        ).fetchall()
+        for row in sorted(rows, key=lambda r: features._is_test_path(r["caller_path"])):
+            entry = f"{row['caller_path']}:{row['line']} {row['caller_symbol']} -> {short}"
+            if entry not in found:
+                found.append(entry)
+                break
+        if len(found) >= limit:
+            break
+    return found
+
+
+def code_graph(kn, conn, project, limit=500):
+    """Files and the import and call links between them, for the dashboard map."""
+    files = {
+        r["path"]: {"path": r["path"], "bytes": r["bytes"], "symbols": []}
+        for r in conn.execute("SELECT path, bytes FROM files WHERE project_id=?", (project,))
+    }
+    defined = {}
+    for r in conn.execute(
+        "SELECT path, name, line FROM symbols WHERE project_id=? ORDER BY path, line", (project,)
+    ):
+        if r["path"] in files:
+            files[r["path"]]["symbols"].append([r["name"], r["line"]])
+            defined.setdefault(r["name"], set()).add(r["path"])
+    links = {}
+    names = set(files)
+    resolved = {}
+    for r in conn.execute("SELECT source, target FROM imports WHERE project_id=?", (project,)):
+        key = (r["source"], r["target"])
+        if key not in resolved:
+            resolved[key] = _resolve_import_target(r["source"], r["target"], names)
+        if resolved[key] and r["source"] in files:
+            links[(r["source"], resolved[key], "imports")] = 1
+    for r in conn.execute(
+        "SELECT caller_path, callee_name, resolved_callee FROM symbol_calls WHERE project_id=?",
+        (project,),
+    ):
+        targets = defined.get(r["resolved_callee"]) or defined.get(r["callee_name"])
+        if not targets or len(targets) != 1 or r["caller_path"] not in files:
+            continue
+        target = next(iter(targets))
+        if target != r["caller_path"]:
+            key = (r["caller_path"], target, "calls")
+            links[key] = links.get(key, 0) + 1
+    degree = {}
+    for source, target, _ in links:
+        degree[source] = degree.get(source, 0) + 1
+        degree[target] = degree.get(target, 0) + 1
+    ordered = sorted(files, key=lambda p: (-degree.get(p, 0), -len(files[p]["symbols"]), p))
+    kept = set(ordered[:limit])
+    nodes = []
+    for path in sorted(kept):
+        item = files[path]
+        nodes.append(
+            {
+                "path": path,
+                "tokens": (item["bytes"] + 3) // 4,
+                "symbol_count": len(item["symbols"]),
+                "symbols": item["symbols"][:40],
+                "test": features._is_test_path(path),
+            }
+        )
+    return {
+        "files": nodes,
+        "links": [
+            {"source": s, "target": t, "kind": k, "count": c}
+            for (s, t, k), c in sorted(links.items())
+            if s in kept and t in kept
+        ],
+        "total_files": len(files),
+    }
+
+
+def preview_context(kn, conn, project, task):
+    """What an assistant would receive for a task, with the reading it saves. Writes nothing."""
+    reply = task_context(
+        kn,
+        {"project": project, "task": task, "mode": "balanced", "lean": True, "preview": True},
+        conn,
+    )
+    if "error" in reply:
+        return reply
+    spans = []
+    for line in reply.get("results", []):
+        match = re.match(r"^(.+?):(\d+)(?:-(\d+))? ", line)
+        if match:
+            spans.append((match[1], int(match[2]), int(match[3] or match[2])))
+    paths = sorted(
+        {span[0] for span in spans}
+        | {
+            line
+            for line in reply.get("results", [])
+            if " " not in line and not line.startswith("#")
+        }
+    )
+    root = conn.execute("SELECT root FROM projects WHERE id=?", (project,)).fetchone()
+    file_tokens = range_tokens = 0
+    wanted = {}
+    for path, start, end in spans:
+        wanted.setdefault(path, set()).update(range(start, end + 1))
+    for path in paths:
+        try:
+            raw = kn.read_project_file(Path(root["root"]), path)
+        except OSError:
+            continue
+        lines = raw.decode("utf-8", errors="replace").splitlines()
+        file_tokens += kn.estimate("\n".join(lines))
+        picked = [lines[n - 1] for n in sorted(wanted.get(path, ())) if 0 < n <= len(lines)]
+        range_tokens += kn.estimate("\n".join(picked)) if picked else 0
+    return {
+        "reply": reply,
+        "paths": paths,
+        "spans": [{"path": p, "start": s, "end": e} for p, s, e in spans],
+        "brief_tokens": kn.estimate(_encoded(reply)),
+        "range_tokens": range_tokens,
+        "file_tokens": file_tokens,
+    }
 
 
 def default_mode(kn, task):
@@ -626,6 +815,8 @@ def task_context(kn, args, conn):
                 [(p, s, k, f, now) for (p, s, k, f, _) in shown],
             )
         reply = lean.task_context(response) if compact_reply else response
+        if args.get("preview") is True:
+            return reply
         features.log_retrieval(kn, conn, project, task, reply, commit=False)
         conn.commit()
         _carry_internal_writes(conn, before)
@@ -670,7 +861,7 @@ def task_context(kn, args, conn):
                         if used(response) > budget:
                             return {"error": "Budget is too small for response metadata."}
         return finish(response)
-    ranked = _search(kn, project, task, conn)
+    ranked = _search(kn, project, task, conn, named=compact_reply)
     if "error" in ranked:
         return ranked
     results = ranked["results"]
@@ -700,8 +891,11 @@ def task_context(kn, args, conn):
                         if used(response) > budget:
                             return {"error": "Budget is too small for response metadata."}
         return finish(response)
+    ends = {}
     if compact_reply:
         results = _focused(results)
+        wanted = [(r["path"], r["line"]) for r in results if r.get("type") == "symbol"]
+        ends = symbol_ends(kn, conn, project, wanted[: RESULT_CAPS[mode]])
     considered = {True: 0, False: 0}
     shown = []
     covered_paths = set()
@@ -768,6 +962,8 @@ def task_context(kn, args, conn):
                 if k in raw
             }
         )
+        if raw["type"] == "symbol" and (raw.get("path"), raw.get("line")) in ends:
+            crumb["end"] = ends[(raw["path"], raw["line"])]
         if raw["type"] == "asset":
             paths = evidence_by_asset.get(raw["id"], [])[:3]
             if paths:
@@ -982,6 +1178,16 @@ def task_context(kn, args, conn):
                         )
             if compact_reply and session and not repeat:
                 graph_edges = [e for e in graph_edges if _edge_key(e) not in session_items]
+            if compact_reply:
+                # Import results already state these links.
+                listed = {
+                    (c["path"], c["name"].rsplit(".", 1)[-1])
+                    for c in response["results"]
+                    if c.get("type") == "import"
+                }
+                graph_edges = [
+                    e for e in graph_edges if (e["source"], Path(e["target"]).stem) not in listed
+                ]
             if graph_edges:
                 response["graph_edges"] = graph_edges[:6]
                 if used(response) > budget:
@@ -997,6 +1203,25 @@ def task_context(kn, args, conn):
             "WHERE p.project_id=? AND a.kind IN ('framework', 'library') ORDER BY a.name LIMIT 6",
             (project,),
         ).fetchall()
+        if compact_reply:
+            symbols = [
+                (c["path"], c["name"]) for c in response["results"] if c.get("type") == "symbol"
+            ]
+            callers = caller_lines(conn, project, symbols[:6])
+            if session and not repeat:
+                callers = [c for c in callers if "meta:call:" + c not in session_items]
+            while callers:
+                response["callers"] = callers
+                if used(response) <= budget:
+                    break
+                del response["callers"]
+                callers = callers[:-1]
+            if session:
+                shown.extend(
+                    (project, session, "meta:call:" + c, "", int(time.time()))
+                    for c in response.get("callers", [])
+                )
+
         found = [r["name"] for r in framework_rows]
         if compact_reply and session and not repeat:
             found = [n for n in found if "meta:framework:" + n not in session_items]

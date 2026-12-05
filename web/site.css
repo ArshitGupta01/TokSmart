@@ -169,14 +169,6 @@ pre {
   color: var(--ink);
   text-decoration: underline;
 }
-.theme-control select {
-  font: 0.875rem var(--sans);
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 7px 8px;
-}
 .button {
   display: inline-flex;
   align-items: center;
@@ -616,9 +608,6 @@ details p {
   .site-nav {
     order: 3;
     width: 100%;
-  }
-  .site-header .theme-control {
-    margin-left: auto;
   }
   .references {
     columns: 1;

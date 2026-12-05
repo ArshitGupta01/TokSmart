@@ -902,6 +902,30 @@ def delete_memory(kn, args, conn) -> dict:
         raise
 
 
+EXACT_NAME_BONUS = 40
+NAMED_FILE_BONUS = 8
+
+
+def _named_targets(query):
+    """Identifiers and modules the task names outright, casefolded.
+
+    A word counts as an identifier when it looks like code (snake_case, camelCase, dotted)
+    or sits beside "function", "class" or "method". "in lean" names the module lean.
+    """
+    words = re.findall(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*", query)
+    exact, modules = set(), set()
+    labels = {"function", "class", "method"}
+    for index, word in enumerate(words):
+        before = words[index - 1].casefold() if index else ""
+        after = words[index + 1].casefold() if index + 1 < len(words) else ""
+        looks_like_code = "_" in word.strip("_") or "." in word or re.search(r"[a-z][A-Z]", word)
+        if len(word) > 2 and (looks_like_code or before in labels or after in labels):
+            exact.add(word.casefold())
+        if before in ("in", "from") or after in ("module", "file"):
+            modules.add(word.casefold())
+    return exact - labels - {"the", "this", "that"}, modules
+
+
 def ranked_search(kn, args, conn):
     try:
         limit = int(args.get("limit", 20))
@@ -927,6 +951,8 @@ def ranked_search(kn, args, conn):
         for word in kn.split_words(path)
         if len(word) > 1 or not word.isascii()
     ]
+    # Compact context asks for extra weight on names the task states outright.
+    exact, modules = _named_targets(query) if args.get("named_boost") else (set(), set())
     terms = list(dict.fromkeys(identifiers + [t for t in words if t not in stop_words]))[:64]
     if not terms:
         terms = list(dict.fromkeys(words))[:12]
@@ -1090,7 +1116,21 @@ def ranked_search(kn, args, conn):
                 "why": f"Connected to {origin['name']} by {e['relation']} (weight {float(e['weight']):.2f}; {'global' if e['scope']=='*' else 'project'}).",
             }
             add_asset(entry)
-    wants_tests = bool({"test", "tests", "testing"} & set(terms))
+    # "connection_test" names one function; its parts are not a request for test files.
+    plain = query
+    for name in exact:
+        plain = re.sub(re.escape(name), " ", plain, flags=re.IGNORECASE)
+    wants_tests = bool({"test", "tests", "testing"} & set(kn.split_words(plain)))
+    for row in rows:
+        if row["type"] == "asset":
+            continue
+        name = str(row.get("name", "")).casefold()
+        if row["type"] == "symbol" and (name in exact or name.rsplit(".", 1)[-1] in exact):
+            row["score"] += EXACT_NAME_BONUS
+            row["named"] = True
+            row["why"] = "Named in the task."
+        if Path(row.get("path", "")).stem.casefold() in modules:
+            row["score"] += NAMED_FILE_BONUS
     for row in rows:
         path = row.get("path", "").replace("\\", "/").casefold()
         parts = path.split("/")

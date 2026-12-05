@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="styles.css" />
     <script src="app.js" defer></script>
     <script src="features-ui.js" defer></script>
+    <script src="codemap.js" defer></script>
   </head>
   <body>
     <div id="connect-screen">
@@ -20,14 +21,13 @@
             <img class="toksmart-logo" src="logo.svg" alt="" />
             TokSmart
           </a>
-          <label class="theme-control">
-            <span class="sr-only">Theme</span>
-            <select data-theme-control aria-label="Theme">
-              <option value="system">System theme</option>
-              <option value="light">Light theme</option>
-              <option value="dark">Dark theme</option>
-            </select>
-          </label>
+          <button
+            type="button"
+            data-theme-toggle
+            role="switch"
+            aria-checked="true"
+            aria-label="Dark theme"
+          ></button>
         </header>
         <h1 id="connect-title" tabindex="-1">Connect to TokSmart</h1>
         <p id="connection-status" role="status">Checking the local server…</p>
@@ -86,14 +86,13 @@
           <span class="live-dot" aria-hidden="true"></span>
           <span id="header-connection-label">Checking server</span>
         </div>
-        <label class="theme-control">
-          <span class="sr-only">Theme</span>
-          <select data-theme-control aria-label="Theme">
-            <option value="system">System theme</option>
-            <option value="light">Light theme</option>
-            <option value="dark">Dark theme</option>
-          </select>
-        </label>
+        <button
+          type="button"
+          data-theme-toggle
+          role="switch"
+          aria-checked="true"
+          aria-label="Dark theme"
+        ></button>
         <button id="refresh" class="small-button" type="button" title="Reload projects and graph">
           Refresh
         </button>
@@ -149,7 +148,54 @@
           </dl>
         </aside>
 
-        <section class="graph-area" aria-label="Interactive knowledge graph">
+        <section class="graph-area" aria-label="Interactive graphs">
+          <div class="mode-bar">
+            <div class="segmented" role="group" aria-label="Graph type">
+              <button type="button" data-graph-mode="map" aria-pressed="false">Code map</button>
+              <button type="button" data-graph-mode="knowledge" class="active" aria-pressed="true">
+                Knowledge
+              </button>
+            </div>
+          </div>
+
+          <div id="codemap" class="codemap" hidden>
+            <canvas
+              id="map-canvas"
+              tabindex="0"
+              aria-label="Code map of files and their imports and calls. Arrow keys step through files."
+            ></canvas>
+            <div class="map-top">
+              <input
+                id="map-filter"
+                type="search"
+                placeholder="Find a file"
+                aria-label="Find a file"
+              />
+              <div class="segmented" role="group" aria-label="Map framing">
+                <button id="map-fit" type="button">Fit</button>
+                <button id="map-out" type="button" aria-label="Zoom out">−</button>
+                <button id="map-in" type="button" aria-label="Zoom in">+</button>
+              </div>
+              <span id="map-count" role="status"></span>
+            </div>
+            <div id="map-legend" class="map-legend" role="group" aria-label="Folders"></div>
+            <aside
+              id="map-card"
+              class="map-panel map-card"
+              aria-label="File details"
+              hidden
+            ></aside>
+            <aside id="map-brief" class="map-panel map-brief" aria-live="polite" hidden></aside>
+            <form id="map-task" class="map-task">
+              <input
+                maxlength="2000"
+                placeholder="Describe a task to see what your assistant would be sent"
+                aria-label="Task to preview"
+              />
+              <button type="submit">Show the brief</button>
+            </form>
+          </div>
+
           <div class="graph-topline">
             <div class="graph-title">
               <h1>Knowledge graph</h1>

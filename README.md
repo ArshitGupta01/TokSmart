@@ -17,7 +17,9 @@ TokSmart indexes a repository on your computer and gives you or your coding assi
 
 ## Quickstart
 
-The desktop website and the phone page are separate; phones are sent to the phone page automatically. Use the theme menu to follow your system or select light or dark. The hosted pages share a choice, and the local dashboard saves its own choice in your browser.
+The desktop website and the phone page are separate; phones are sent to the phone page automatically. The sun and moon switch changes between light and dark. The hosted pages share a choice, and the local dashboard saves its own choice in your browser.
+
+> The code map, line ranges and compact replies described here are on `main`. The npm package receives them with its next release; use a source checkout until then.
 
 You need **Node.js 18+**, **Python 3.11+**, and a local repository. The npm package ships the TokSmart engine. Install Python separately and make sure it is available in your terminal.
 
@@ -100,7 +102,8 @@ flowchart TD
 ```
 
 - **Index.** TokSmart extracts files, symbols, imports, and supported static call relationships without executing project code. Run `toksmart capabilities` for language support. Notebook code cells are currently outside source indexing.
-- **Retrieve.** Lexical matches and graph relationships rank task context. The local dashboard provides indexed search and a 2D graph with an optional 3D view.
+- **Retrieve.** Names written in the task rank first, followed by lexical and path matches. The brief gives line ranges (`store.py:1-6`) and one step of callers from the call graph, so an assistant can read only those lines.
+- **Explore.** The dashboard opens on a code map of files grouped by folder. Describe a task there to see which files light up, what the assistant would receive, and an estimate of the reading saved. Search, a knowledge graph with an optional 3D view, and memory review are alongside it.
 - **Review.** Agents can propose lessons. An operator can inspect, edit, approve, reject, or supersede them in the local dashboard or CLI. Approval requires an operator action outside MCP.
 - **Store locally.** The dashboard listens on `127.0.0.1`. The hosted launcher connects directly from your browser to that local service. If you connect a cloud-backed assistant, its own data handling applies to the context it receives.
 
@@ -119,6 +122,25 @@ Open the [phone prompt page](https://toksmart.vercel.app/mobile), copy a mode, a
 The phone page works without the desktop server or an API key. It copies prompts and can display imported benchmark reports in the browser. Give the assistant any files it needs through that assistant. See [mobile prompts and the benchmark protocol](docs/MOBILE_PROMPTS.md).
 
 ## Benchmarks
+
+### Local model check
+
+Each question about this repository was answered by `qwen3.5:4b` in Ollama twice: with the whole file that holds the answer, and with the brief from the web dashboard plus the line ranges it points to. Token counts are the prompt tokens Ollama reports.
+
+| Questions | Whole file | TokSmart | Correct, whole file | Correct, TokSmart |
+| --- | --- | --- | --- | --- |
+| 6 original | 12,581 | 5,967 (53% fewer) | 6/6 | 6/6 |
+| 4 follow-up | 10,696 | 5,689 (47% fewer) | 4/4 | 3/4 |
+| 10 newest | 23,169 | 17,430 (25% fewer) | 10/10 | 6/10 |
+| **All 20** | **46,446** | **29,086 (37% fewer)** | **20/20** | **15/20** |
+
+TokSmart saved tokens but answered fewer questions correctly. The first six questions guided ranking changes, so the newest ten are the fairest measure. The misses were mostly details held in top-level statements or constants, short files, and tasks whose wording did not match a symbol name. Short files can cost less to read whole. This is one run of a small hand-written set.
+
+```sh
+python benchmark/ollama_check.py --model qwen3.5:4b --browser
+```
+
+### Other evidence
 
 | What is measured | What the evidence shows |
 | --- | --- |

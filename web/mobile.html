@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-default-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f5f6f8" />
+    <meta name="theme-color" content="#07131f" />
     <meta
       name="description"
       content="Copy a TokSmart Lite, Pro or Coding prompt into your AI app. No install, account or API key."
@@ -20,20 +20,21 @@
       <a class="brand" href="/mobile" aria-label="TokSmart phone prompts">
         <img class="toksmart-logo" src="logo.svg" alt="" />TokSmart
       </a>
-      <label>
-        <span class="visually-hidden">Theme</span>
-        <select data-theme-control aria-label="Theme">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
+      <button
+        type="button"
+        data-theme-toggle
+        role="switch"
+        aria-checked="true"
+        aria-label="Dark theme"
+      ></button>
     </header>
 
     <main>
       <section id="prompts-panel" aria-labelledby="pocket-title">
-        <h1 id="pocket-title" tabindex="-1">Copy a prompt into your AI app</h1>
-        <p class="lead">Pick the smallest one that fits, paste it, then send your task.</p>
+        <div class="hero">
+          <h1 id="pocket-title" tabindex="-1">Copy a prompt. <em>Paste it into your AI.</em></h1>
+          <p class="lead">Pick the smallest one that fits, paste it, then send your task.</p>
+        </div>
 
         <div id="prompt-cards" class="prompt-cards" aria-busy="true"></div>
         <p id="copy-status" class="copy-status" role="status" aria-live="polite">
@@ -103,11 +104,13 @@
       </section>
 
       <section id="benchmarks-panel" aria-labelledby="benchmarks-title" hidden>
-        <h1 id="benchmarks-title" tabindex="-1">Benchmark reports</h1>
-        <p class="lead">
-          Open a report you exported on your computer to compare Normal, Lite and Pro on the same
-          tasks. It stays in this browser.
-        </p>
+        <div class="hero">
+          <h1 id="benchmarks-title" tabindex="-1">Benchmark <em>reports.</em></h1>
+          <p class="lead">
+            Open a report you exported on your computer to compare Normal, Lite and Pro on the same
+            tasks. It stays in this browser.
+          </p>
+        </div>
         <label class="launch-btn wide file-button"
           >Import benchmark JSON
           <input id="benchmark-file" type="file" accept="application/json,.json" />
@@ -146,7 +149,9 @@
       </section>
 
       <section id="help-panel" aria-labelledby="help-title" hidden>
-        <h1 id="help-title" tabindex="-1">How to use the prompts</h1>
+        <div class="hero">
+          <h1 id="help-title" tabindex="-1">How to use <em>the prompts.</em></h1>
+        </div>
         <ol class="steps">
           <li>
             <h2>Copy one</h2>
@@ -180,10 +185,7 @@
         </details>
         <details>
           <summary>Where is the code graph?</summary>
-          <p>
-            It runs on a computer, next to your repository. A phone cannot reach it.
-            <a href="/setup?desktop=1">Open the desktop setup page</a>.
-          </p>
+          <p>It runs on a computer, next to your repository. A phone cannot reach it.</p>
         </details>
       </section>
     </main>

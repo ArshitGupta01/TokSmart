@@ -458,9 +458,12 @@ test('a deliberate desktop request is remembered for the tab', () => {
 
 test('desktop and phone pages share no stylesheet and do not link into each other', () => {
   const read = (name) => readFileSync(join(__dirname, '../web', name), 'utf8');
-  for (const name of ['index.html', 'setup.html']) {
+  for (const [name, stylesheet] of [
+    ['index.html', 'home.css'],
+    ['setup.html', 'site.css']
+  ]) {
     assert.match(read(name), /src="route\.js"/);
-    assert.match(read(name), /href="site\.css"/);
+    assert.ok(read(name).includes(`href="${stylesheet}"`));
     assert.doesNotMatch(read(name), /mobile\.css|href="\/mobile/);
   }
   assert.doesNotMatch(read('mobile.html'), /href="\/"|site\.css/);

@@ -1,89 +1,157 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-default-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f6f8" />
+    <meta name="theme-color" content="#081321" />
     <meta
       name="description"
-      content="TokSmart indexes a repository on your computer and gives your coding assistant the file and line locations a task needs, within a token budget."
+      content="TokSmart maps a repository on your computer and gives your coding assistant the file and line locations a task needs, within a token budget."
     />
-    <title>TokSmart · Local code context for coding assistants</title>
+    <title>TokSmart · Know your code before you change it</title>
     <link rel="icon" type="image/svg+xml" href="logo.svg" />
+    <link rel="preload" href="hero-night.webp" as="image" />
     <script src="route.js"></script>
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="home.css" />
     <script src="site.js" defer></script>
+    <script src="home.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header wrap">
-      <a class="brand" href="/" aria-label="TokSmart home">
-        <img class="toksmart-logo" src="logo.svg" alt="" />TokSmart
-      </a>
-      <nav class="site-nav" aria-label="Primary navigation">
-        <a href="#asks">What it answers</a>
-        <a href="#how">How it works</a>
-        <a href="#docs">Docs</a>
-        <a href="https://github.com/ArshitGupta01/TokSmart">GitHub</a>
-      </nav>
-      <label class="theme-control">
-        <span class="visually-hidden">Theme</span>
-        <select data-theme-control aria-label="Theme">
-          <option value="system">System theme</option>
-          <option value="light">Light theme</option>
-          <option value="dark">Dark theme</option>
-        </select>
-      </label>
-      <a class="button small" href="/setup">Set up</a>
+    <header class="bar">
+      <div class="bar-inner">
+        <a class="brand" href="/" aria-label="TokSmart home">
+          <img class="toksmart-logo" src="logo.svg" alt="" />TokSmart
+        </a>
+        <nav class="bar-nav" aria-label="Primary navigation">
+          <a href="#lens">The difference</a>
+          <a href="#tools">Tools</a>
+          <a href="#how">How it works</a>
+          <a href="#docs">Docs</a>
+        </nav>
+        <label class="theme-control">
+          <span class="visually-hidden">Theme</span>
+          <select data-theme-control aria-label="Theme">
+            <option value="system">System theme</option>
+            <option value="light">Light theme</option>
+            <option value="dark">Dark theme</option>
+          </select>
+        </label>
+        <a class="pill pill-line" href="/setup">Get started</a>
+      </div>
     </header>
 
     <main id="main">
-      <section class="intro wrap" aria-labelledby="intro-title">
-        <div>
-          <h1 id="intro-title">Send your assistant the lines that matter</h1>
-          <p class="intro-lead">
-            TokSmart indexes a repository on your computer. Your coding assistant asks it where to
-            look, gets file and line locations within a token budget, and can read just those.
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="sky" aria-hidden="true">
+          <canvas id="constellation"></canvas>
+        </div>
+        <div class="hero-copy">
+          <h1 id="hero-title">Know your code. <em>Send only what matters.</em></h1>
+          <p class="hero-lead">
+            TokSmart turns a repository on your computer into a map of files, symbols and
+            relationships. Your coding assistant asks the map first, then reads the few lines it
+            needs.
           </p>
-          <div class="intro-actions">
-            <a class="button" href="/setup">Set up TokSmart</a>
-            <a class="button quiet" href="#docs">Read the commands</a>
+          <div class="hero-actions">
+            <a class="pill pill-solid" href="/setup"
+              >Get started<span class="disc" aria-hidden="true">→</span></a
+            >
+            <a class="pill pill-glass" href="#lens">See it work</a>
           </div>
           <div class="command">
             <code>npx toksmart@latest serve</code>
-            <button class="button quiet small" type="button" data-copy aria-label="Copy command">
-              Copy
-            </button>
+            <button type="button" data-copy aria-label="Copy command">Copy</button>
           </div>
-          <p class="copy-hint" role="status">Needs Node.js 18+ and Python 3.11+.</p>
+          <p class="copy-hint" role="status">Needs Node.js 18+ and Python 3.11+</p>
         </div>
 
-        <figure class="excerpt">
-          <p class="excerpt-task">
-            Find how SessionStore expires sessions
-            <span>A task run against the four-file example in the repository</span>
-          </p>
-          <fieldset class="excerpt-views">
-            <legend class="visually-hidden">Example view</legend>
-            <label>
-              <input class="visually-hidden" type="radio" name="view" id="view-files" checked />
-              Files on disk
-            </label>
-            <label>
-              <input class="visually-hidden" type="radio" name="view" id="view-brief" />
-              What the assistant receives
-            </label>
-          </fieldset>
-          <div class="excerpt-body" tabindex="0" role="region" aria-label="Example content">
-            <div class="excerpt-files">
+        <div class="stage">
+          <div class="window" id="window">
+            <div class="window-bar">
+              <span class="window-title">
+                <img src="logo.svg" alt="" /><strong>TokSmart</strong> sample repository
+              </span>
+              <span class="window-state">Select a file in the map</span>
+            </div>
+            <div class="window-body">
+              <fieldset class="map">
+                <legend class="visually-hidden">Files in the sample repository</legend>
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path data-link="test handlers" d="M20 24 C 34 24, 34 38, 48 38" />
+                  <path data-link="test store" d="M20 24 C 24 70, 36 76, 56 76" />
+                  <path data-link="handlers auth" d="M48 38 C 62 38, 62 22, 78 22" />
+                  <path class="maybe" data-link="auth store" d="M78 22 C 86 52, 72 76, 56 76" />
+                </svg>
+                <label class="node" style="--x: 20%; --y: 24%">
+                  <input type="radio" name="file" value="test" class="visually-hidden" />
+                  <span>test_sessions.py</span>
+                </label>
+                <label class="node" style="--x: 48%; --y: 38%">
+                  <input type="radio" name="file" value="handlers" class="visually-hidden" />
+                  <span>handlers.py</span>
+                </label>
+                <label class="node" style="--x: 78%; --y: 22%">
+                  <input type="radio" name="file" value="auth" class="visually-hidden" />
+                  <span>auth.py</span>
+                </label>
+                <label class="node" style="--x: 56%; --y: 76%">
+                  <input type="radio" name="file" value="store" class="visually-hidden" checked />
+                  <span>store.py</span>
+                </label>
+              </fieldset>
+              <aside class="inspect" aria-live="polite">
+                <h2 id="inspect-name">store.py</h2>
+                <h3>Defines</h3>
+                <ul id="inspect-defines">
+                  <li>SessionStore, line 1</li>
+                  <li>SessionStore.get, line 5</li>
+                </ul>
+                <h3>Connected to</h3>
+                <ul id="inspect-links">
+                  <li>Imported by test_sessions.py</li>
+                  <li>get is possibly called by auth.py</li>
+                </ul>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="lens" class="section lens" aria-labelledby="lens-title">
+        <div class="wrap lens-grid">
+          <div class="lens-copy">
+            <h2 id="lens-title">Four files in. <em>Six locations out.</em></h2>
+            <p>
+              Ask “Find how SessionStore expires sessions” and watch what survives. This is a real
+              reply from the four-file example in the repository.
+            </p>
+            <dl class="meter">
+              <div>
+                <dt>Reading every file</dt>
+                <dd>293</dd>
+              </div>
+              <div class="meter-now">
+                <dt>TokSmart reply</dt>
+                <dd id="meter-value" data-from="293" data-to="68">68</dd>
+              </div>
+            </dl>
+            <p class="small">
+              Estimated tokens, characters ÷ 4. Reading <code>store.py</code> afterwards adds about
+              64. Your results depend on your task.
+            </p>
+            <button type="button" class="pill pill-line" id="replay">Run it again</button>
+          </div>
+
+          <div class="sheet" id="sheet" data-state="focused">
+            <div class="sheet-files">
               <p class="file-name">store.py</p>
               <!-- prettier-ignore -->
               <ol class="listing">
                 <li class="sent" data-line="1">class SessionStore:</li>
                 <li class="sent" data-line="2">    def __init__(self, sessions):</li>
                 <li data-line="3">        self.sessions = sessions</li>
-                <li data-line="4"></li>
                 <li class="sent" data-line="5">    def get(self, token):</li>
                 <li data-line="6">        return self.sessions.get(token)</li>
               </ol>
@@ -91,131 +159,111 @@
               <!-- prettier-ignore -->
               <ol class="listing">
                 <li data-line="1">import unittest</li>
-                <li data-line="2">from datetime import datetime, timezone</li>
                 <li data-line="3">from handlers import primary, secondary</li>
                 <li class="sent" data-line="4">from store import SessionStore</li>
-                <li data-line="5"></li>
-                <li data-line="6"></li>
                 <li class="sent" data-line="7">class SessionTests(unittest.TestCase):</li>
                 <li class="sent" data-line="8">    def test_known_and_unknown(self):</li>
                 <li data-line="9">        store = SessionStore({"abc": {"user": "Ada"}})</li>
               </ol>
-              <p class="file-name">handlers.py and auth.py are not mentioned</p>
+              <p class="file-name">handlers.py</p>
+              <!-- prettier-ignore -->
+              <ol class="listing">
+                <li data-line="4">def primary(store, token, now):</li>
+                <li data-line="5">    session = authenticate(store, token, now)</li>
+              </ol>
             </div>
-            <div class="excerpt-brief">
+            <div class="sheet-reply">
+              <p class="file-name">What the assistant receives</p>
               <pre>
-{"imports":["test_sessions.py -> store.py"],
- "results":[
-  "store.py:1 SessionStore",
-  "store.py:2 SessionStore.__init__",
-  "store.py:5 SessionStore.get",
-  "test_sessions.py:7 SessionTests",
-  "test_sessions.py:8 SessionTests.test_known_and_unknown",
-  "test_sessions.py imports store"]}</pre
-              >
-            </div>
-          </div>
-          <figcaption>
-            Reading all four files is about <strong>293 tokens</strong>. The reply above is about
-            <strong>68</strong>, and reading <code>store.py</code> afterwards adds about
-            <strong>64</strong>. Estimates are characters ÷ 4; your results depend on your task.
-          </figcaption>
-        </figure>
-      </section>
-
-      <section id="asks" class="section" aria-labelledby="asks-title">
-        <div class="wrap">
-          <h2 id="asks-title">Short questions, short answers</h2>
-          <p>
-            Each reply is built to be read by a model: locations and warnings, without repeated
-            fields or advice it did not ask for.
-          </p>
-          <div class="asks">
-            <div class="ask">
-              <div>
-                <h3>Who calls this?</h3>
-                <p>
-                  Check callers before changing shared code. Detection is static, so dynamic calls
-                  can be missed.
-                </p>
-              </div>
-              <pre>
-{"target":"SessionStore","blast_radius":"low","caller_count":1,
- "callers":{"test_sessions.py":["SessionTests.test_known_and_unknown:9"]}}</pre
-              >
-            </div>
-            <div class="ask">
-              <div>
-                <h3>Show me just those lines</h3>
-                <p>
-                  Read up to 80 lines of an indexed file. Text that looks like a credential is
-                  redacted.
-                </p>
-              </div>
-              <pre>
-1|class SessionStore:
-2|    def __init__(self, sessions):
-3|        self.sessions = sessions
-4|
-5|    def get(self, token):
-6|        return self.sessions.get(token)</pre
-              >
-            </div>
-            <div class="ask">
-              <div>
-                <h3>I already told you that</h3>
-                <p>
-                  Ask again in the same session and unchanged results are left out instead of being
-                  sent twice.
-                </p>
-              </div>
-              <pre>
-{"results":[],"suppressed_seen":6,
- "note":"Already supplied in this session; pass include_seen=true to resend."}</pre
-              >
-            </div>
-            <div class="ask">
-              <div>
-                <h3>Where were we?</h3>
-                <p>
-                  Save the goal, decisions and test results. After a restart or a cleared chat, one
-                  call brings them back.
-                </p>
-              </div>
-              <pre>
-{"goal":"Expire sessions after logout",
- "decisions":["Keep the SessionStore API (two callers)"],
- "tests":["test_logout: fail (exit 1)"]}</pre
+"store.py:1 SessionStore"
+"store.py:2 SessionStore.__init__"
+"store.py:5 SessionStore.get"
+"test_sessions.py:7 SessionTests"
+"test_sessions.py:8 SessionTests.test_known_and_unknown"
+"test_sessions.py imports store"</pre
               >
             </div>
           </div>
         </div>
       </section>
 
-      <section id="how" class="section" aria-labelledby="how-title">
+      <section id="tools" class="section" aria-labelledby="tools-title">
         <div class="wrap">
-          <h2 id="how-title">How it works</h2>
-          <ol class="steps">
-            <li>
-              <h3>Index your repository</h3>
+          <h2 id="tools-title">Short questions, <em>short answers.</em></h2>
+          <div class="bento">
+            <article class="tile tile-wide reveal">
+              <div class="tile-art impact" aria-hidden="true">
+                <svg viewBox="0 0 520 190" preserveAspectRatio="none">
+                  <path d="M120 50 C 220 50, 230 95, 330 95" />
+                  <path d="M120 142 C 220 142, 230 95, 330 95" />
+                </svg>
+                <span style="--x: 4%; --y: 18%">handlers.py:5</span>
+                <span style="--x: 4%; --y: 68%">handlers.py:10</span>
+                <span class="target" style="--x: 63%; --y: 43%">shared function</span>
+              </div>
+              <h3>See who calls it before you change it</h3>
               <p>
-                TokSmart records files, symbols, imports and supported call paths in a local SQLite
-                database. It never runs your code.
+                Impact lists statically detected callers, production code first. Dynamic calls can
+                be missed.
               </p>
-            </li>
-            <li>
-              <h3>Answer within a budget</h3>
-              <p>
-                Word and relationship matching ranks what fits the task. No embeddings and no model
-                calls are involved.
-              </p>
-            </li>
-            <li>
+            </article>
+            <article class="tile reveal">
+              <div class="tile-art lines" aria-hidden="true">
+                <span>1|class SessionStore:</span>
+                <span>2| def __init__(self, sessions):</span>
+                <span>5| def get(self, token):</span>
+                <span>password = [redacted]</span>
+              </div>
+              <h3>Read just those lines</h3>
+              <p>Up to 80 lines at a time. Text that looks like a credential is redacted.</p>
+            </article>
+            <article class="tile reveal">
+              <div class="tile-art repeat" aria-hidden="true">
+                <span><b>First ask</b> 6 results</span>
+                <span><b>Same ask again</b> 0 results, 6 already sent</span>
+              </div>
+              <h3>Never pay for it twice</h3>
+              <p>Unchanged results are left out for the rest of the session.</p>
+            </article>
+            <article class="tile tile-wide reveal">
+              <div class="tile-art memory" aria-hidden="true">
+                <span class="note"
+                  >Lesson proposed<small>Reuse SessionStore for expiry checks</small></span
+                >
+                <span class="stamp">Approved by you</span>
+              </div>
               <h3>Keep what you approve</h3>
               <p>
-                Your assistant can propose lessons. Only you can approve one, in the dashboard or
-                the command line, before it is reused.
+                Assistants can suggest lessons and save progress. Only you can approve a lesson for
+                reuse.
               </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="section" aria-labelledby="how-title">
+        <div class="wrap">
+          <h2 id="how-title">From folder <em>to focused answer.</em></h2>
+          <ol class="path reveal">
+            <li>
+              <h3>Index</h3>
+              <p>
+                Files, symbols, imports and supported call paths go into a local SQLite database.
+                Your code is never run.
+              </p>
+            </li>
+            <li>
+              <h3>Rank</h3>
+              <p>Word and relationship matching picks what fits the task. No model calls.</p>
+            </li>
+            <li>
+              <h3>Budget</h3>
+              <p>The reply is packed to the token budget you choose, from 100 to 16,000.</p>
+            </li>
+            <li>
+              <h3>Remember</h3>
+              <p>Goals, decisions and test results survive a restart or a cleared chat.</p>
             </li>
           </ol>
         </div>
@@ -223,7 +271,7 @@
 
       <section id="docs" class="section" aria-labelledby="docs-title">
         <div class="wrap">
-          <h2 id="docs-title">Commands</h2>
+          <h2 id="docs-title">Up and running <em>in a few commands.</em></h2>
           <div class="docs">
             <nav class="docs-nav" aria-label="Documentation sections">
               <a href="#install">Start the server</a>
@@ -233,19 +281,14 @@
               <a href="#faq">Troubleshooting</a>
               <a href="#references">References</a>
             </nav>
-            <div>
+            <div class="docs-main">
               <article id="install">
                 <h3>Start the server</h3>
                 <p>
                   Run this on the computer that holds your repository and keep the terminal open.
-                  The dashboard is served from your machine at <code>127.0.0.1:8765</code>.
+                  The <a href="/setup">setup page</a> shows when the dashboard is ready.
                 </p>
                 <pre>npx toksmart@latest serve</pre>
-                <p>
-                  For a stable command, run <code>npm install --global toksmart</code> and then
-                  <code>toksmart serve</code>. The <a href="/setup">setup page</a> shows when the
-                  server is ready.
-                </p>
               </article>
               <article id="index-project">
                 <h3>Add a repository</h3>
@@ -256,30 +299,21 @@ toksmart add "$(pwd)"
 # Windows PowerShell
 toksmart add "$($PWD.Path)"</pre
                 >
-                <p>
-                  <code>toksmart projects</code> lists counts and errors.
-                  <code>toksmart sync</code> picks up changes.
-                </p>
               </article>
               <article id="cli">
                 <h3>Search and context</h3>
                 <pre>
 toksmart search "SessionStore" --project "/path/to/project"
 toksmart impact "SessionStore" --project "/path/to/project"
-toksmart context --project "/path/to/project" --task "Find session expiry" --budget 600 --session-id fix-1 --prompt</pre
+toksmart context --project "/path/to/project" --task "Find session expiry" --budget 600 --session-id fix-1 --prompt
+toksmart checkpoint --project "/path/to/project" --session-id fix-1</pre
                 >
-                <p>
-                  Reuse the session ID to leave out unchanged results.
-                  <code>toksmart checkpoint --project PATH --session-id fix-1</code> summarizes a
-                  long session.
-                </p>
               </article>
               <article id="assistants">
                 <h3>Connect an assistant</h3>
                 <p>
-                  Preview the configuration, apply it, then restart your client. Codex and
-                  Antigravity have setup options. Other MCP clients can run
-                  <code>toksmart mcp</code>.
+                  Preview, apply, then restart your client. Codex and Antigravity have setup
+                  options. Other MCP clients can run <code>toksmart mcp</code>.
                 </p>
                 <pre>
 toksmart setup --project "/path/to/project" --client codex
@@ -293,7 +327,7 @@ toksmart setup --test-connection</pre
                   <summary>The setup page keeps waiting for the server</summary>
                   <p>
                     Keep <code>serve</code> running on this computer. The setup page checks port
-                    8765; if you chose another port, open the printed address directly.
+                    8765; for another port, open the printed address directly.
                     <code>npx toksmart@latest doctor --format text</code> checks your environment.
                   </p>
                 </details>
@@ -361,12 +395,21 @@ toksmart setup --test-connection</pre
           </div>
         </div>
       </section>
+
+      <section class="finale" aria-labelledby="finale-title">
+        <h2 id="finale-title">Give your next change <em>some context.</em></h2>
+        <a class="pill pill-solid" href="/setup"
+          >Get started<span class="disc" aria-hidden="true">→</span></a
+        >
+      </section>
     </main>
 
-    <footer class="site-footer wrap">
-      <span>TokSmart is open source under the MIT license.</span>
-      <a href="/setup">Set up</a>
-      <a href="https://github.com/ArshitGupta01/TokSmart">GitHub</a>
+    <footer class="foot">
+      <div class="wrap">
+        <span>TokSmart is open source under the MIT license.</span>
+        <a href="/setup">Set up</a>
+        <a href="https://github.com/ArshitGupta01/TokSmart">GitHub</a>
+      </div>
     </footer>
   </body>
 </html>

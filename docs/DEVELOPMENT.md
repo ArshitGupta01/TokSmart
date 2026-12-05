@@ -26,7 +26,7 @@ The optional Windows executable bundles Python and needs no separately installed
 ```powershell
 python -m pip install -r requirements-dev.txt
 python -m black .
-npx --yes prettier@3.4.2 --write app.js features-ui.js graph3d.js index.html styles.css web/index.html web/setup.html web/site.css web/site.js web/route.js web/theme.js web/mobile.html web/mobile.css web/mobile.js tests/first_run.test.cjs tests/mobile.test.cjs tests/workspace.test.cjs
+npx --yes prettier@3.4.2 --write app.js features-ui.js graph3d.js index.html styles.css web/index.html web/home.css web/home.js web/setup.html web/site.css web/site.js web/route.js web/theme.js web/mobile.html web/mobile.css web/mobile.js tests/first_run.test.cjs tests/mobile.test.cjs tests/workspace.test.cjs
 ```
 
 Black and Prettier are development tools, not runtime dependencies. Configuration lives in `pyproject.toml` and `.prettierrc.json`. Vendor libraries and generated builds are excluded. CI checks formatting; avoid unrelated edits to bundled third-party code.

@@ -24,8 +24,8 @@ are not silently replaced with shorter benchmark-only variants.
 - `web/mobile.html`: three prompt cards, prompt previews, one Copy button per mode,
   How to use, and a mobile benchmark report viewer.
 - `web/mobile.css`: the complete phone stylesheet, with its own layout, bottom
-  tab bar and charts. The desktop website uses `web/site.css`; neither imports
-  the other.
+  tab bar and charts. The desktop website uses `web/home.css` and `web/site.css`;
+  neither side imports the other.
 - `web/mobile.js`: loads the canonical prompts, copies the exact text, selects text
   for manual copy when clipboard permission is unavailable, and manages report
   import/export and local browser history.

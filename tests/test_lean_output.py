@@ -88,8 +88,10 @@ class LeanOutputTests(unittest.TestCase):
             "\n".join(["class Sessions:", *methods]), encoding="utf-8"
         )
         kn.sync(self.root, self.db)
-        full = broker.task_context(kn, self.task(budget=200), self.db)
-        small = broker.task_context(kn, self.task(budget=200, lean=True), self.db)
+        # Naming no symbol keeps the named-match limit out of this packing comparison.
+        request = {"project": self.project, "task": "expire session", "budget": 200}
+        full = broker.task_context(kn, request, self.db)
+        small = broker.task_context(kn, {**request, "lean": True}, self.db)
         self.assertGreater(len(small["results"]), len(full["results"]))
         self.assertLessEqual(kn.estimate(encoded(small)), 200)
 
